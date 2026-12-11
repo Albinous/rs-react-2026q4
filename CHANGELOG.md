@@ -55,3 +55,43 @@
 - **Decision & justification:** `units` — "it's not one unit of measurement but a system of units, and it matches the type". Empty string as "not searched yet", UI text lives in JSX.
 - **Concepts explained:** Shadowing (`no-shadow`) and passing a setter directly when signatures match; tests querying by role/accessible name (why removing the `<h1>` broke the starter test); state holds data, JSX decides presentation; why VS Code's default formatter conflicts with Oxfmt; commit early on green checks — the branch starts from the template's `Initialize functional-components` commit.
 - **TODO:** Commit Feature 2. Next: Feature 3 — fetching weather (Open-Meteo geocoding + forecast), loading and error states.
+
+## 2026-12-11 — Plan: fetching weather (Feature 3)
+
+- **Did:** Student researched Open-Meteo (geocoding API for name → coordinates, `temperature_unit=fahrenheit` for imperial) and planned the request layer. Feature 2 committed. No fetch code yet.
+- **Options considered:** Requests inside the component vs separate functions in their own file (criteria: testing with a mocked network, reuse for refetching saved locations). What goes into `tempC` when the request is made in Fahrenheit.
+- **Decision & justification:** Separate functions in their own file — reason not given yet, asked again. City not found = the response has no `results`. `tempC` for imperial — still open, the student's answer covered only the request parameter.
+- **Concepts explained:** Two dependent requests; `fetch` does not throw on 404/500 (`response.ok`), but does reject when there is no connection.
+- **TODO:** One-line reason for separate functions; decide what is stored in `tempC`; write the geocoding function.
+
+## 2026-12-11 — Request layer & temperature storage
+
+- **Did:** Student settled both open questions from the Feature 3 plan. Failure cases listed: no connection, server error (`response.ok === false`), city not found (no `results`), aborted request (the table of failures was pasted by the student from another source).
+- **Options considered:** `tempC`: (A) request in °F, convert to °C for storage and back for display; (B) always request °C, convert only for display; (C) store the number as received and interpret it by `units`. Requests: inside the component vs separate functions.
+- **Decision & justification:** (B) — "`tempC` points to Celsius; it's more convenient to always store Celsius and convert to Fahrenheit when needed than to look at `units` every time". Separate functions in an `api` folder — "so that requests don't mix with the component's logic".
+- **Concepts explained:** Request functions throw, components display the error; an aborted request is cleanup, not an error to show.
+- **TODO:** Confirm (B) against the Feature 3 wording "fetch … in the selected units"; write the geocoding function.
+
+## 2026-12-11 — Change of decision: request in the selected units
+
+- **Did:** Student replaced option (B) with a request in the selected units (option A: request in °C/°F by `units`, convert to °C before storing, convert back for display).
+- **Options considered:** Keep (B) and defend it; check the interpretation with the mentor; switch to (A).
+- **Decision & justification:** "Do it as stated in the requirements, in the selected units." Storage stays in Celsius for the student's earlier reason: `tempC` points to Celsius.
+- **Concepts explained:** Request units, stored units and displayed units are three separate things.
+- **TODO:** Pure conversion functions °F → °C and °C → °F; geocoding function.
+
+## 2026-12-11 — Rounding & API file
+
+- **Did:** Student decided where temperatures are rounded and how the request layer is organised.
+- **Options considered:** Rounding at conversion, at storage or at display (worked example: 43.7 °F → 6.5 → 7 °C → 44.6 °F). One file for both requests vs one file per request (criteria: readability, testing, separate use).
+- **Decision & justification:** Round only at display. One file `openMeteo.ts` — "both requests go to one service, the fetch / ok / json steps are shared, so a common helper sits next to them and the file stays small".
+- **Concepts explained:** Rounding before storage loses precision that a later conversion cannot restore.
+- **TODO:** Response interfaces, then the geocoding function.
+
+## 2026-12-11 — Geocoding function
+
+- **Did:** Student wrote `getCity(cityName)` in `src/api/open-meteo.ts` with the `City` / `Cities` response types: encodes the name, throws on `!response.ok`, throws "City not found." when there is no first result. AI ran it against the live API: London and New York return coordinates, an invented name throws.
+- **Options considered:** n/a — implementation of the already logged decision (separate request functions in one file).
+- **Decision & justification:** Follows the request-layer decision above.
+- **Concepts explained:** Response types are a promise TypeScript does not verify (a misspelled field compiles); optional field + `?.` + narrowing with `throw`; `response.json()` returns `any`, so the result needs an explicit type.
+- **TODO:** Put the `Cities` type back on the parsed response; weather function and °F → °C conversion.
