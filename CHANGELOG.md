@@ -95,3 +95,27 @@
 - **Decision & justification:** Follows the request-layer decision above.
 - **Concepts explained:** Response types are a promise TypeScript does not verify (a misspelled field compiles); optional field + `?.` + narrowing with `throw`; `response.json()` returns `any`, so the result needs an explicit type.
 - **TODO:** Put the `Cities` type back on the parsed response; weather function and °F → °C conversion.
+
+## 2026-12-11 — What the weather function returns & temperature conversion
+
+- **Did:** Student added the response type for current weather to `src/api/open-meteo.ts` and two pure conversion functions (°F → °C, °C → °F, no rounding) in `src/utils/temperature-convert.ts`.
+- **Options considered:** Weather function returns the raw API response vs an object shaped like `SavedLocation.weather` (criteria: who converts °F → °C, how many places know API field names). Where the conversion functions live.
+- **Decision & justification:** Return `{ tempC, code, fetchedAt }` right away — "to match the template when saving to the list". Conversion functions in `utils`.
+- **Concepts explained:** `interface` vs `type`; API response types stay next to the requests, app types live in `src/types`; pure functions.
+- **TODO:** Rename the conversion functions, remove the unused interface, write the weather function.
+
+## 2026-12-12 — Weather function
+
+- **Did:** Student wrote `getWeather(latitude, longitude, units, signal?)`: builds the URL with `URLSearchParams`, adds `temperature_unit=fahrenheit` for imperial, checks `response.ok`, converts °F → °C, returns `{ tempC, code, fetchedAt }`. Extracted the `Weather` interface to `src/types/weather.ts` and reused it in `SavedLocation` (same shape). Renamed the conversion functions to `fahrenheitToCelsius` / `celsiusToFahrenheit`. AI ran it against the live API: metric and imperial both return Celsius (3.4 vs 3.39 for London); an aborted signal rejects with `AbortError`.
+- **Options considered:** Repeat the weather shape inline vs a named shared interface.
+- **Decision & justification:** Named `Weather` interface in `src/types`, used by both the function and `SavedLocation` (student's choice; reason not stated, prompted by the earlier duplicate-`Units` problem).
+- **Concepts explained:** Lowercase names for plain functions; one response interface per level of nesting.
+- **TODO:** Remove the unused import; student to explain `URLSearchParams`, the ternary and `signal` in their own words; decide whether `getCity` also takes a `signal`.
+
+## 2026-12-12 — Explain-back: weather function
+
+- **Did:** Student explained the new constructs in their own words: `URLSearchParams` "joins the parameters and inserts the right symbols itself, more compact and readable"; the ternary is "a short if/else"; `signal` "cancels an outdated request".
+- **Options considered:** Cancel only the weather request vs both requests of a search.
+- **Decision & justification:** Cancel both — "because the whole search is outdated". `getCity` gets a `signal` too.
+- **Concepts explained:** `URLSearchParams` also encodes values (like `encodeURIComponent`) and its object form takes only strings, hence `String(latitude)`; the `AbortController` that creates the signal will live in the effect (Feature 6); `AbortError` is not shown to the user.
+- **TODO:** Remove the unused import; `signal` in `getCity`; distinct error text for a failed geocoding request; commit.

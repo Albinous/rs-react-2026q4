@@ -1,5 +1,6 @@
 import type { Status } from './status';
 import type { Units } from './units';
+import type { Weather } from './weather';
 
 export interface SavedLocation {
   id: string;
@@ -9,7 +10,7 @@ export interface SavedLocation {
   // per-location, chosen at search time
   units: Units;
   // cached result
-  weather?: { tempC: number; code: number; fetchedAt: number };
+  weather?: Weather;
   // per-item fetch lifecycle
   status: Status;
   error?: string;
