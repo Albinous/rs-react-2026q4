@@ -247,3 +247,43 @@
 - **Decision & justification:** `search.units`, following the earlier decision that a result is shown in the units it was searched with. `<article>` with `<h2>` under the page `<h1>`.
 - **Concepts explained:** `weather` is optional in `SavedLocation`, so the list will need a fallback when there is no weather yet.
 - **TODO:** Done: raw `weather.code` removed until a description is added (student: "removed the code until the description is done"). Student did a manual browser check (units after search, Retry). Next: commit.
+
+## 2026-12-14 — Saved locations: `useState` vs `useReducer`
+
+- **Did:** WeatherCard committed (`088dece`). Student listed the actions on the collection: add, remove, refetch start (`loading`), refetch success (`success` + new weather), refetch failure (`error` + message). No code yet.
+- **Options considered:** `useState` vs `useReducer` for the `SavedLocation[]` collection with a per-item lifecycle. Criteria: how many distinct updates exist and where their logic lives; unit-testing the update logic without rendering; concurrent refetches resolving out of order. Reading: `docs/hooks.md` → Basic Hooks (`useState`), Advanced Hooks (`useReducer`); React docs "Extracting State Logic into a Reducer".
+- **Decision & justification:** `useReducer`: "all the logic is in one pure function, easier to test." Earlier explanation by the student: `reducer(state, action) → newState`, so a test like "an error for id=2 doesn't touch the others" is a few lines without rendering.
+- **Concepts explained:** A counter-argument to prepare for review: with `useState`, the updates can also be extracted into pure functions. The difference is one function plus `dispatch(action)` vs several functions and setters across handlers.
+- **TODO:** Student owes an answer on concurrent refetches (why actions carry `id` and update from the current state). Next: design the action types and the reducer file.
+
+## 2026-12-14 — Saved locations: action design (part 1)
+
+- **Did:** Planned the reducer contract (no code yet).
+- **Options considered:** Who creates `id` (reducer vs dispatcher), how duplicates are handled, file placement.
+- **Decision & justification:** (1) The caller of `dispatch` creates `id`: "the reducer only performs actions." (2) Duplicates are not added: the reducer returns the state unchanged, and the Save button can be disabled. (3) Types go in `saved-location` types; the reducer lives inside the feature folder.
+- **Concepts explained:** A pure reducer can't call `crypto.randomUUID()`, because the same input must give the same output (deterministic tests).
+- **TODO:** Duplicate rule chosen: same `latitude` + `longitude` means the same city, `units` ignored. Reason to be given in one line. Write the `Action` union. Answer the concurrent refetch question.
+
+## 2026-12-14 — Explain-back: concurrent refetches
+
+- **Did:** Student answered the concurrent refetch question.
+- **Options considered:** n/a — explain-back check, not a design decision.
+- **Decision & justification:** Student: the reducer receives the **current** state. Correct; full reasoning below.
+- **Concepts explained:** React queues dispatched actions and calls the reducer with the latest state each time. With `id` in the action, "success for Paris" changes only the Paris item of the current list, so a later "success for London" doesn't overwrite it.
+- **TODO:** The `Action` union is not in the code yet (`src/types/saved-location.ts` is unchanged, maybe not saved). Reason for the coordinates duplicate rule still owed.
+
+## 2026-12-14 — `SavedLocationsAction` union
+
+- **Did:** Student added `SavedLocationsAction` to `src/types/saved-location.ts`: `add { location: SavedLocation }`, `remove { id }`, `refetchStart { id }`, `refetchSuccess { id; weather: Weather }`, `refetchError { id; error: string }`. tsc, lint and format pass.
+- **Options considered:** What data each action carries. `add` takes a fully built `SavedLocation`, so `id` comes from the caller (earlier decision).
+- **Decision & justification:** As above. Every per-item action carries `id`, so only the matching item changes.
+- **Concepts explained:** Discriminated union on `type`, the same pattern as `SearchState` on `status`.
+- **TODO:** Decide the initial `status`/`weather` of an added item. Reason for the coordinates duplicate rule still owed. Next: write the reducer.
+
+## 2026-12-14 — `savedLocationsReducer`
+
+- **Did:** Student wrote `src/features/saved-locations/saved-locations-reducer.ts`. `add` skips a duplicate (same `latitude` + `longitude`) and returns the same `state`, otherwise appends. `remove` uses `filter`. `refetchStart`, `refetchSuccess` and `refetchError` use `map` and change only the item with the matching `id`. `refetchStart` clears `error`; `refetchError` keeps the previous `weather`. Everything is immutable (spread/`map`/`filter`). tsc, lint and format pass.
+- **Options considered:** Initial `status`/`weather` of an added item; clearing `error`; keeping `weather` on failure; exhaustive check.
+- **Decision & justification:** Added item: `status: 'success'` with the weather from the search result, because "otherwise London appears without a temperature and the user has to refetch data that was on screen a second ago."
+- **Concepts explained:** Returning the same `state` reference lets React skip a re-render; `map`/`filter`/spread produce new arrays and objects.
+- **TODO:** Optional `default` exhaustive check with `never`. Duplicate rule reason given: "coordinates are more reliable than the name." Save button placement chosen: in App next to WeatherCard (the card is reused by saved locations, which don't need Save). Next: commit types + reducer, then `useReducer` in App.

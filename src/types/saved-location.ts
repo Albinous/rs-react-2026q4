@@ -15,3 +15,10 @@ export interface SavedLocation {
   status: Status;
   error?: string;
 }
+
+export type SavedLocationsAction =
+  | { type: 'add'; location: SavedLocation }
+  | { type: 'remove'; id: string }
+  | { type: 'refetchStart'; id: string }
+  | { type: 'refetchSuccess'; id: string; weather: Weather }
+  | { type: 'refetchError'; id: string; error: string };
