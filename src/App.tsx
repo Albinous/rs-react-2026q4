@@ -1,23 +1,18 @@
 import { useState } from 'react';
 import { type SearchQuery, type Units } from './types';
-import { SearchBar } from './features/search/components/SearchBar';
-import { useWeatherSearch } from './hooks/weather-search';
+import { ErrorMessage, Loader } from './components';
+import { useWeatherSearch } from './hooks';
+import { SearchBar } from './features';
 
 export function App() {
   const [units, setUnits] = useState<Units>('metric');
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const search = useWeatherSearch(query);
 
-  function getStatusResult(): string {
-    if (search.status === 'idle') {
-      return 'Please enter the city name';
-    } else if (search.status === 'loading') {
-      return 'Loading...';
-    } else if (search.status === 'error') {
-      return search.message;
-    }
+  function handleRetry(): void {
+    if (!query) return;
 
-    return `${search.name} ${search.weather.tempC}`;
+    setQuery({ ...query });
   }
 
   return (
@@ -28,7 +23,11 @@ export function App() {
       </section>
 
       <section className="search__result">
-        <span>{getStatusResult()}</span>
+        {search.status === 'idle' && <p>Please enter the city name</p>}
+        {search.status === 'loading' && <Loader />}
+        {search.status === 'error' && (
+          <ErrorMessage message={search.message} onRetry={handleRetry} />
+        )}
       </section>
     </main>
   );

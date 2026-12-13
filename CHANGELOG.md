@@ -191,3 +191,43 @@
 - **Decision & justification:** Student chose the API layer (`fetchJson`): "it is better to catch it in the request layer, where `fetch` is called."
 - **Concepts explained:** `fetch` rejects with `TypeError` when offline, but with `AbortError` (a `DOMException`, not a `TypeError`) when cancelled, so the abort still reaches `controller.signal.aborted` in the hook.
 - **TODO:** Done: empty `if` removed, `query` shorthand. `fetchedAt` moved after the request, so it now means "when the data arrived", matching the student. Next: commit.
+
+## 2026-12-13 — Plan the result UI (Loader, ErrorMessage with Retry, WeatherCard)
+
+- **Did:** Feature 3 committed (`b638922`). Planned how the search result is displayed (no code yet).
+- **Options considered:** (1) WeatherCard props: the whole result object vs separate fields. Criteria: reuse in `SavedLocationItem` (`SavedLocation` shape), how much the card knows about where data comes from. (2) Temperature formatting (`tempC` + `units` → `"3 °C"`): inside WeatherCard vs a `utils` function. Criteria: reuse, separate testability. (3) Show a description for the weather code or not. (4) How `onRetry` in App makes `useWeatherSearch` refetch. Reading: `docs/hooks.md` (useEffect dependencies), `docs/README.md` (props).
+- **Decision & justification:** (1) Separate fields: "so it is easier to pass into a saved location." (2) `utils`: "to reuse it and test it separately." (3) Deferred by student: temperature only for now, revisit when the UI is done. (4) `onRetry` calls `setQuery({ ...query })`: a new object, so the effect sees a changed dependency and refetches.
+- **Concepts explained:** `setQuery` with the same object is skipped by React (`Object.is`), and the effect dependency does not change either; a spread copy is a new reference with the same data.
+- **TODO:** Implement the formatting util, Loader, ErrorMessage, WeatherCard (in that order).
+
+## 2026-12-13 — `formatTemperature` util
+
+- **Did:** Student wrote `formatTemperature(tempC, units)` in `src/utils/format-temperature.ts`: converts to °F for imperial first, then rounds, and returns `"N °C"` / `"N °F"`. Checked: `3.4 metric → "3 °C"`, `3.4 imperial → "38 °F"`, `-0.3 metric → "0 °C"`. tsc, lint and format pass.
+- **Options considered:** Same file as the converters vs a separate file; order of rounding and conversion.
+- **Decision & justification:** Separate file `format-temperature.ts`, convert then round, following the earlier decision to round only at display.
+- **Concepts explained:** `Math.round(-0.3)` is `-0`, but a template literal turns `-0` into `"0"`, so no `-0 °C` is shown.
+- **TODO:** Optional: compute only the value that is needed. Tests for this util come with Feature 8. Next: Loader.
+
+## 2026-12-13 — Loader component
+
+- **Did:** Student created `src/components/Loader.tsx` (`<p role="status">Loading...</p>`), shared by search and saved locations, with no props. Lint fails: `jsx-a11y(prefer-tag-over-role)` asks for the semantic `<output>` tag instead of `role="status"`. Not wired into App yet.
+- **Options considered:** Folder (`features/search` vs shared `components`), props or fixed text, `role="status"` for screen readers and `getByRole` in tests.
+- **Decision & justification:** Shared `src/components/`, fixed text, status role. Justification inferred from the earlier plan that saved items also have a loading state; to be confirmed by the student.
+- **Concepts explained:** `<output>` has an implicit `status` role, so `getByRole('status')` still finds it.
+- **TODO:** Fix the lint error, render `<Loader />` in App for the loading state.
+
+## 2026-12-13 — Wire Loader into App; barrel files
+
+- **Did:** `Loader` now renders `<output>Loading...</output>`, which fixes the lint error. App dropped `getStatusResult()` and now renders each status with `status === ... && <JSX />`, showing the idle hint and `<Loader />`. Student added barrel `index.ts` files for `components`, `features`, `features/search`, `features/search/components`, `hooks` and `utils`, and App imports through them. Checks pass: tsc, lint, format, tests. **Regression:** the error and success states are no longer rendered, so a failed search or a found city shows an empty results area.
+- **Options considered:** Shared `components/` vs `features/search/` for Loader.
+- **Decision & justification:** Shared `src/components/`: "because it is also used for saved cities."
+- **Concepts explained:** `<output>` has an implicit `status` role.
+- **TODO:** Restore error and success rendering (ErrorMessage with Retry, WeatherCard come next). `formatTemperature` still computes °F before the branch (optional).
+
+## 2026-12-13 — ErrorMessage with Retry; barrel files simplified
+
+- **Did:** Student created `src/components/ErrorMessage.tsx` (props `message: string`, `onRetry: () => void`; `<p role="alert">` plus a Retry button) and rendered it in App for `status === 'error'`. `handleRetry` narrows with `if (!query) return;` and then calls `setQuery({ ...query })`. Barrels flattened: `features/index.ts` re-exports `SearchBar` directly, and the nested `features/search/**/index.ts` files were removed. Checks pass: tsc, lint, format, tests.
+- **Options considered:** Barrel files: shorter imports vs extra hops when navigating. Error accessibility: `role="alert"`.
+- **Decision & justification:** Barrels kept: "they give short imports and are easier to read; I removed the deep re-exports." `role="alert"` so the error is announced immediately.
+- **Concepts explained:** Narrowing `SearchQuery | null` with an early return, the same pattern as in the hook.
+- **TODO:** `ErrorMessage` is not exported from `components/index.ts` (App imports it by path). Success state is still not rendered; WeatherCard is next.
