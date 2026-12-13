@@ -287,3 +287,19 @@
 - **Decision & justification:** Added item: `status: 'success'` with the weather from the search result, because "otherwise London appears without a temperature and the user has to refetch data that was on screen a second ago."
 - **Concepts explained:** Returning the same `state` reference lets React skip a re-render; `map`/`filter`/spread produce new arrays and objects.
 - **TODO:** Optional `default` exhaustive check with `never`. Duplicate rule reason given: "coordinates are more reliable than the name." Save button placement chosen: in App next to WeatherCard (the card is reused by saved locations, which don't need Save). Next: commit types + reducer, then `useReducer` in App.
+
+## 2026-12-14 — Start wiring saved locations into App
+
+- **Did:** Types and reducer committed (`cfe4899`). Work in progress: App calls `useReducer(savedLocationsReducer, [])`; the success branch wraps WeatherCard and a Save button (no handler yet) in a `<div>`; the reducer is exported from `features/index.ts`; an empty `create-saved-location.ts` helper file exists.
+- **Options considered:** Where to build the `SavedLocation` object (inline in the handler vs a separate helper); how App knows the current result is already saved.
+- **Decision & justification:** In progress: the student started a separate `createSavedLocation` helper.
+- **Concepts explained:** —
+- **TODO:** Helper signature and who creates `id`; "already saved" check; Save handler with `dispatch`.
+
+## 2026-12-14 — Save to the list: `createSavedLocation`, `isSameLocation`, `SearchResult`
+
+- **Did:** Student wrote a pure `createSavedLocation(result, id)` (`status: 'success'`, weather from the search) and an `isSameLocation(a, b)` util (coordinates), now used in both the reducer and App. App derives `isSaved` during render and `handleSave` dispatches `add` with `crypto.randomUUID()`. The status rendering moved into a new `features/search/components/SearchResult.tsx` (props `search`, `isSaved`, `onSave`, `onRetry`); its Save button is `disabled={isSaved}`. tsc, lint, format and tests pass.
+- **Options considered:** `id` generated inside the helper vs passed in; where the "already saved" check lives.
+- **Decision & justification:** `id` is a parameter, so the helper stays pure and testable. The check is a separate function shared by the reducer and App, so it isn't duplicated.
+- **Concepts explained:** `isSaved` is derived from state, not stored, the same pattern as `loading` in `useWeatherSearch`.
+- **TODO:** Done: `SearchResult` moved after the search section, so it is a sibling results area again. Reason for extracting it: "so App is not cluttered." The saved list is not rendered yet (next: SavedLocations / SavedLocationItem).
