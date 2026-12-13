@@ -1,10 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
-import type { Units } from '../../../types';
+import type { SearchQuery, Units } from '../../../types';
 
 interface SearchBarProps {
   units: Units;
   onUnitsChange: (units: Units) => void;
-  onSearch: (city: string) => void;
+  onSearch: (query: SearchQuery) => void;
 }
 
 export function SearchBar({ units, onUnitsChange, onSearch }: SearchBarProps) {
@@ -14,7 +14,7 @@ export function SearchBar({ units, onUnitsChange, onSearch }: SearchBarProps) {
     event.preventDefault();
     const cityTrim = city.trim();
     if (cityTrim !== '') {
-      onSearch(cityTrim);
+      onSearch({ name: cityTrim, units });
     }
   }
 

@@ -119,3 +119,75 @@
 - **Decision & justification:** Cancel both — "because the whole search is outdated". `getCity` gets a `signal` too.
 - **Concepts explained:** `URLSearchParams` also encodes values (like `encodeURIComponent`) and its object form takes only strings, hence `String(latitude)`; the `AbortController` that creates the signal will live in the effect (Feature 6); `AbortError` is not shown to the user.
 - **TODO:** Remove the unused import; `signal` in `getCity`; distinct error text for a failed geocoding request; commit.
+
+## 2026-12-13 — Plan: search state & what triggers the fetch effect
+
+- **Did:** Planned how `App` wires search to the request layer (no code yet).
+- **Options considered:** Several `useState` (result / loading flag / error) vs one state object with `status` (criteria: impossible combinations such as loading + error at once, number of setter calls per transition, reuse of `Status`). Effect dependencies: city, units, or both; whether changing units without Search refetches; whether repeating the same search refetches. Reading: `docs/hooks.md` → `useEffect`, React docs — Fetching data with Effects.
+- **Decision & justification:** One state object — "so loading and error can't happen at the same time, and I change one object instead of calling many setters". The effect depends on a search query `{ city, units }` written on Search — "the task says _on submit_ and _units apply to this search_, so the selector alone doesn't start a request". Repeating the same search refetches — "if the query is stored as an object, the search restarts" (a new object each submit).
+- **Concepts explained:** Effect dependencies are compared with `Object.is`, so a new object counts as a change.
+- **TODO:** Type for the search state; search-query state; the fetch effect with cleanup.
+
+## 2026-12-13 — `SearchBar` reports the whole query
+
+- **Did:** Student added the `SearchState` union (`idle` / `loading` / `success` with name, coordinates, units, weather / `error` with message) and `SearchQuery` in `src/types/search.ts`, plus `search` and `query` state in `App` (`query` starts as `null`). Decided to change the `onSearch` contract.
+- **Options considered:** (A) `onSearch(city)` and `App` adds the `units` it already holds; (B) `SearchBar` reports city and units together (criteria: who owns `units`, what "Search pressed" means, testing `SearchBar` in isolation, how much changes if `units` move).
+- **Decision & justification:** (B) — "because Search sends the whole query at once".
+- **Concepts explained:** Discriminated unions make impossible states unrepresentable and narrow by `status`; one source of truth (drop the old `city` state).
+- **TODO:** Change `onSearch` type, remove `city` from `App`, render results by `search.status`.
+
+## 2026-12-13 — Results area by status & units after search
+
+- **Did:** `onSearch={setQuery}` (the `onSearch` signature now takes a `SearchQuery`, matching the setter); removed the old `city` state; results area renders through `getStatusResult()`, one branch per `search.status`.
+- **Options considered:** `&&` conditions in JSX vs a helper with `if`/`switch` (criteria: readability once components replace the text). What happens when units change after a search: refetch or not; display by the selector's `units` or by `search.units`.
+- **Decision & justification:** Helper function with `if` branches. Changing the selector without Search does nothing — "`query` doesn't change". The result is displayed by `search.units`. (First answer was "it should update"; corrected after tracing `setUnits` → `units` → `query`.)
+- **Concepts explained:** Narrowing after early `return`s; shorthand properties; `ReactNode` as the return type once components are rendered.
+- **TODO:** The fetch effect: `query` → `getCity` → `getWeather` → `setSearch`, with abort cleanup.
+
+## 2026-12-13 — Custom hook for the search fetch
+
+- **Did:** Student wrote `useWeatherSearch(query)` in `src/hooks/weather-search.ts`: owns the `SearchState`, effect runs on `query`, `AbortController` + abort in cleanup, `getCity` → `getWeather` with the signal, ignores errors after abort, narrows `unknown` with `instanceof Error`. Called from `App`.
+- **Options considered:** (A) effect inline in `App`; (B) custom hook in its own file; (C) inline first, extract later (criteria: reuse for saved-item refetch, testing via `App` vs `renderHook`, what the hook takes/returns, readability of `App`). Reading: `docs/hooks.md` → Custom Hooks.
+- **Decision & justification:** (B) — "so App isn't cluttered and it can be tested separately". The hook takes `query` and returns the search state.
+- **Concepts explained:** Hooks can only be called at the top level of a component or another hook, in the same order every render; an effect can't be moved out alone, only inside a custom hook; `abort()` actually cancels the request, an `ignore` flag only drops the response.
+- **TODO:** Use the hook's return value in `App` (remove the duplicate state); resolve the `set-state-in-effect` lint error; student to explain `void (async () => { … })()`.
+
+## 2026-12-13 — Loading state without setState in the effect
+
+- **Did:** Chose how to fix the `react(set-state-in-effect)` lint error in `useWeatherSearch`.
+- **Options considered:** (A) derive `loading` during render — the hook remembers which `query` the stored result belongs to; (B) set `loading` in the Search event handler; (C) other approaches from the reading (criteria: single source of truth for the status, keeping the "takes `query`, returns `search`" boundary, testability). Disabling the rule was not an option. Reading: React docs — You Might Not Need an Effect (Adjusting state when a prop changes, Calculating values during rendering).
+- **Decision & justification:** (A) — "so the status stays inside the hook".
+- **Concepts explained:** Why synchronous `setState` in an effect causes an extra render; async `setState` after a response is synchronisation with the network.
+- **TODO:** Implement (A); use the hook's return value in `App`; explain `void (async () => { … })()`.
+
+## 2026-12-13 — Implement derived loading in `useWeatherSearch`
+
+- **Did:** The hook now stores `{ query, state }` for the last response and derives the status during render: no query → `idle`; stored result belongs to another query → `loading`; otherwise the stored `success` / `error`. `setState` is called only after the network answers. `App` uses the hook's return value; its own `search` state was removed. `tsc`, lint, format, tests green.
+- **Options considered:** n/a — implementation of option (A) logged above.
+- **Decision & justification:** Follows the previous entry.
+- **Concepts explained:** Deriving state during render instead of syncing it in an effect; comparing query objects by reference.
+- **TODO:** Narrow the stored type to `success | error`; manual check in the browser (several cities, unknown city, offline); explain `void (async () => { … })()`; commit.
+
+## 2026-12-13 — Explain-back: `void (async () => { ... })()` in the effect
+
+- **Did:** Student explained the async IIFE inside `useEffect` in their own words.
+- **Options considered:** n/a — explain-back check, not a design decision.
+- **Decision & justification:** Student: "`()()` is an IIFE so the function runs immediately, `async` to send the request, `void` is considered good practice for an IIFE." Correct on IIFE; `async`/`void` reasons refined below.
+- **Concepts explained:** `async` is needed to use `await` inside, not to send a request (`fetch` works without it). The effect callback itself can't be `async`, because React expects it to return a cleanup function or nothing, and an `async` function always returns a Promise. `void` explicitly discards the returned Promise: "we don't await it on purpose, errors are handled by the try/catch inside".
+- **TODO:** Narrow the stored state type to success|error; manual browser check (offline message, canceled requests); commit.
+
+## 2026-12-13 — Explain-back: why the effect callback isn't `async`
+
+- **Did:** Student answered the follow-up question.
+- **Options considered:** n/a — explain-back check, not a design decision.
+- **Decision & justification:** Student: "because `async` always returns a Promise, not a cleanup function." Correct.
+- **Concepts explained:** React would receive a Promise in place of the cleanup, so `controller.abort()` would never run on query change or unmount.
+- **TODO:** Narrow the stored state type to success|error; manual browser check (offline message, canceled requests); commit.
+
+## 2026-12-13 — Narrow stored search result type; friendly offline message
+
+- **Did:** Student added `SearchResult = Extract<SearchState, { status: 'success' | 'error' }>` and used it for the hook's stored state. Added a shared `fetchJson<T>` helper in `src/api/open-meteo.ts` that turns a network `TypeError` into "No internet connection. Check your network and try again." (with `cause`), rethrows other errors (including AbortError), and keeps the `!response.ok` message. Student reports a manual browser check: several cities, unknown city, offline, and two quick searches all work. Checks green: tsc, lint, format, tests (1/1).
+- **Options considered:** Where to map the technical "Failed to fetch" to a friendly message: in the API layer, or in the hook/UI.
+- **Decision & justification:** Student chose the API layer (`fetchJson`): "it is better to catch it in the request layer, where `fetch` is called."
+- **Concepts explained:** `fetch` rejects with `TypeError` when offline, but with `AbortError` (a `DOMException`, not a `TypeError`) when cancelled, so the abort still reaches `controller.signal.aborted` in the hook.
+- **TODO:** Done: empty `if` removed, `query` shorthand. `fetchedAt` moved after the request, so it now means "when the data arrived", matching the student. Next: commit.
