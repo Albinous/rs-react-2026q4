@@ -231,3 +231,19 @@
 - **Decision & justification:** Barrels kept: "they give short imports and are easier to read; I removed the deep re-exports." `role="alert"` so the error is announced immediately.
 - **Concepts explained:** Narrowing `SearchQuery | null` with an early return, the same pattern as in the hook.
 - **TODO:** `ErrorMessage` is not exported from `components/index.ts` (App imports it by path). Success state is still not rendered; WeatherCard is next.
+
+## 2026-12-13 — Show `fetchedAt` in WeatherCard?
+
+- **Did:** Checked the spec: `fetchedAt` must be stored (fixed `SavedLocation` shape, already returned by `getWeather`), but showing it is not required.
+- **Options considered:** Show "updated at …" now vs later. Criteria: whether users can tell cached data is stale after a reload; locale/timezone-dependent formatting makes tests harder; storing it already makes adding it later easy.
+- **Decision & justification:** Deferred by student: "the data is already stored, I'll add it later." Revisit with saved locations (cached data).
+- **Concepts explained:** Difference between what the spec requires to store and what it requires to display.
+- **TODO:** Implement WeatherCard (folder, which `units` to pass, `<article>` semantics).
+
+## 2026-12-13 — WeatherCard
+
+- **Did:** Student committed `985a7bf` (Loader, ErrorMessage, formatTemperature). In that commit the success state was still not rendered; it is fixed now. Student then created `src/components/WeatherCard.tsx` (props `name`, `units`, `weather: Weather`; `<article>` with an `<h2>` city name, formatted temperature and the raw `weather.code`) and rendered it in App for `success`, passing `search.units`. Also: `ErrorMessage` and `WeatherCard` are exported from `components/index.ts`, and the Retry button has `type="button"`. Checks pass: tsc, lint, format, tests.
+- **Options considered:** Units for the card (current selector vs `search.units`), `<article>` + heading level.
+- **Decision & justification:** `search.units`, following the earlier decision that a result is shown in the units it was searched with. `<article>` with `<h2>` under the page `<h1>`.
+- **Concepts explained:** `weather` is optional in `SavedLocation`, so the list will need a fallback when there is no weather yet.
+- **TODO:** Done: raw `weather.code` removed until a description is added (student: "removed the code until the description is done"). Student did a manual browser check (units after search, Retry). Next: commit.

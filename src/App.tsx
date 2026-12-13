@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type SearchQuery, type Units } from './types';
-import { ErrorMessage, Loader } from './components';
+import { ErrorMessage, Loader, WeatherCard } from './components';
 import { useWeatherSearch } from './hooks';
 import { SearchBar } from './features';
 
@@ -27,6 +27,9 @@ export function App() {
         {search.status === 'loading' && <Loader />}
         {search.status === 'error' && (
           <ErrorMessage message={search.message} onRetry={handleRetry} />
+        )}
+        {search.status === 'success' && (
+          <WeatherCard name={search.name} units={search.units} weather={search.weather} />
         )}
       </section>
     </main>
