@@ -1,4 +1,5 @@
 import type { SavedLocation, SavedLocationsAction } from '../../types';
+import { isSameLocation } from '../../utils';
 
 export function savedLocationsReducer(
   state: SavedLocation[],
@@ -6,11 +7,7 @@ export function savedLocationsReducer(
 ): SavedLocation[] {
   switch (action.type) {
     case 'add': {
-      const exists = state.some(
-        (savedLocation) =>
-          savedLocation.latitude === action.location.latitude &&
-          savedLocation.longitude === action.location.longitude,
-      );
+      const exists = state.some((savedLocation) => isSameLocation(savedLocation, action.location));
       return exists ? state : [...state, action.location];
     }
     case 'remove':
