@@ -407,3 +407,35 @@
 - **Decision & justification:** Implements the design from the previous entry.
 - **Concepts explained:** —
 - **TODO:** Done: `<CrashButton />` rendered in the search section next to the `<h1>`. `main.tsx` imports ErrorBoundary by path with a `.tsx` extension (matches the existing App import). Browser check done by the student (crash → fallback → Try again → saved city still listed; 2 error records in the console). Explain-back: after "Try again" the app doesn't crash again "because `shouldCrash` lives in CrashButton's own state, which is lost when the component unmounts." Next: commit.
+
+## 2026-12-15 — Testing strategy (Feature 8)
+
+- **Did:** Decision only, no tests yet.
+- **Options considered:** What to test first (pure functions, hooks, components) and what counts as an implementation detail. Network mocking: A, `vi.mock` of the `open-meteo` module; B, stub the global `fetch`; C, MSW (not installed). Criteria: which of the student's own code actually runs (e.g. `fetchJson` error messages), coupling to internals, setup cost. Behaviour vs implementation: what the user sees vs which setter was called. Reading: `docs/README.md` → Vitest / Testing Library links (RTL "Guiding Principles", query priority).
+- **Decision & justification:** (1) Start with the pure functions. (2) B, stub `fetch`: "one test checks both the hook and the API layer." (3) Test behaviour, not implementation: "the test checks what the user sees."
+- **Concepts explained:** —
+- **TODO:** Feature 7 committed (`1d1c4ca`). List the reducer test cases, then write them.
+
+## 2026-12-15 — Reducer tests
+
+- **Did:** Student wrote `saved-locations-reducer.test.ts`: 7 tests with `london`/`paris` fixtures covering add, duplicate add (`toBe` same reference), remove, refetchStart (status + cleared error), refetchSuccess, refetchError, and "other locations unchanged" (`toBe(paris)`). 8/8 tests pass. Reducer coverage: 100% statements, 84.6% branches (lines 23–29: the non-matching branch of `refetchSuccess`/`refetchError`). Overall statements 29.5%, below the 80% threshold.
+- **Options considered:** Shared fixtures vs a factory function.
+- **Decision & justification:** Student used two constant fixtures plus spread overrides.
+- **Concepts explained:** `toBe` (same reference) vs `toEqual` (same content).
+- **TODO:** Done: refetchSuccess/refetchError tests now use two-item lists, and refetchError asserts the old `weather` is kept. Immutability (`Object.freeze`) is optional and not added. Next: other pure functions, then hooks and components.
+
+## 2026-12-15 — Tests for pure utils
+
+- **Did:** Student added `format-temperature.test.ts` (metric, imperial, rounding, `-0.3 → "0 °C"`), `temperature-convert.test.ts` (0/32 and 100/212 both directions) and `is-same-location.test.ts` (equal, longitude differs). 18/18 tests pass; tsc, lint and format pass. Overall statements 33.6%.
+- **Options considered:** —
+- **Decision & justification:** Follows the strategy "pure functions first".
+- **Concepts explained:** —
+- **TODO:** Done: `create-saved-location.test.ts` (whole object via `toEqual`) and `is-saved-location.test.ts` (non-array, missing fields, valid). 22 tests pass. Still: the guard's `null`/non-object item branch is untested; optional latitude-differs case. An empty `SearchBar.test.ts` fails lint (`unicorn(no-empty-file)`) and Vitest, and needs `.tsx` for JSX. Tests not committed yet. Most remaining coverage is in components and hooks (App, open-meteo, hooks), so next come RTL tests with a stubbed `fetch`. Commit the tests.
+
+## 2026-12-15 — App integration tests (stubbed `fetch`)
+
+- **Did:** Student chose to test App next "to raise coverage quickly" and removed the empty `SearchBar.test.ts`. `App.test.tsx` stubs `fetch` with `vi.stubGlobal` (routing geocoding vs forecast by URL), clears `localStorage` in `beforeEach` and calls `vi.unstubAllGlobals()` in `afterEach`. Tests: search → heading "London"; save → refetch (waits for "Update London" to be enabled again) → remove → empty text; "City not found" via `{}` geocoding; offline via a rejected `TypeError` → "No internet connection…" in the alert. 25/25 tests pass. Coverage: statements 82.6%, branches 71.7%, functions 87.7%, lines 84.1%, all above the thresholds.
+- **Options considered:** Order of tests: component units (SearchBar) vs App integration first.
+- **Decision & justification:** App first, "to raise coverage quickly" (one test runs App, SearchBar, hooks, API layer and components).
+- **Concepts explained:** —
+- **TODO:** ErrorBoundary 0% and CrashButton 60% (Feature 7 untested). Retry (App 26–28), units select (SearchBar 32–33) and `useLocalStorage` read fallbacks untested. The refetch test doesn't prove that new data arrived (same mock temperature both times). The task lists tests for "the custom hook" (`renderHook` could test one directly). Commit the tests.
