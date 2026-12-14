@@ -303,3 +303,35 @@
 - **Decision & justification:** `id` is a parameter, so the helper stays pure and testable. The check is a separate function shared by the reducer and App, so it isn't duplicated.
 - **Concepts explained:** `isSaved` is derived from state, not stored, the same pattern as `loading` in `useWeatherSearch`.
 - **TODO:** Done: `SearchResult` moved after the search section, so it is a sibling results area again. Reason for extracting it: "so App is not cluttered." The saved list is not rendered yet (next: SavedLocations / SavedLocationItem).
+
+## 2026-12-14 — Plan the saved list (SavedLocations / SavedLocationItem)
+
+- **Did:** Planned the list components (no code yet).
+- **Options considered:** (1) Pass `dispatch` down vs callbacks `onRemove(id)` / `onRefetch(id)`. Criteria: what the list component knows, testing without the reducer, changing the storage later. (2) What an item shows per status. (3) `key`: `id` vs array index. (4) Empty state.
+- **Decision & justification:** (1) Callbacks: "all the logic is in App, it controls the project, and testing is easier." (2) While loading, show the old temperature and an "updating" indicator next to it; on error, show a Retry button. (3) `key={location.id}`: "it's easier for React not to get confused if the list changes." (4) Empty list shows "No saved locations yet".
+- **Concepts explained:** —
+- **TODO:** Done: without `weather` the item shows the name and "No data yet", and the same Refetch button updates it. Per-item refetch must run through `useEffect` (Feature 6), which is a separate decision before wiring `onRefetch`. Implement SavedLocations and SavedLocationItem.
+
+## 2026-12-14 — SavedLocationItem
+
+- **Did:** Student wrote `src/features/saved-locations/components/SavedLocationItem.tsx`: an `<li>` showing WeatherCard when `weather` exists, otherwise "<name> - No data yet"; Loader while `loading`; ErrorMessage with Retry → `onRefetch(id)` on `error`; an Update button (disabled while loading) and a Remove button. tsc, lint and format pass.
+- **Options considered:** —
+- **Decision & justification:** Implements the plan from the previous entry.
+- **Concepts explained:** —
+- **TODO:** Done: `Remove <name>` label moved to the Remove button. Still open: the Update button has no per-city label. Decisions: make `onRetry` optional in ErrorMessage (no Retry in list items, where Update does the same); headings are `<h2>` for the SavedLocations title and `<h3>` for items. Neither is implemented yet; the student must also choose how WeatherCard gets a different heading level. Next: SavedLocations list + wiring in App.
+
+## 2026-12-14 — Item labels, optional Retry, heading level
+
+- **Did:** Update button now has `aria-label="Update <name>"`. `onRetry` is optional in ErrorMessage, and SavedLocationItem no longer passes it. tsc, lint and format pass.
+- **Options considered:** Heading level in WeatherCard: a `headingLevel` prop vs heading rendered outside vs keep `<h2>` everywhere. Criteria: readability, screen-reader outline, extra props and code.
+- **Decision & justification:** `headingLevel` prop: "so the card can be reused."
+- **Concepts explained:** —
+- **TODO:** Done: ErrorMessage renders Retry only when `onRetry` is passed (`onRetry && ...`). WeatherCard has `headingLevel?: 2 | 3` and picks `h3`/`h2` into a capitalised `Heading` variable. Still open: SavedLocationItem does not pass `headingLevel={3}` yet. Next: SavedLocations list + wiring in App.
+
+## 2026-12-14 — Explain-back: capitalised JSX tag variable
+
+- **Did:** Student explained why `Heading` is capitalised.
+- **Options considered:** n/a — explain-back check, not a design decision.
+- **Decision & justification:** Student: "React can render a tag from a variable if it starts with a capital letter." Correct; mechanism refined below.
+- **Concepts explained:** JSX treats a lowercase name (`<heading>`) as a literal HTML tag string and a capitalised one (`<Heading>`) as a JS variable reference, so the variable's value (`'h2'`/`'h3'` or a component) is rendered.
+- **TODO:** Commit the current state, then SavedLocations + App wiring.

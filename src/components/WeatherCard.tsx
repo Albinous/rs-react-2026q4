@@ -5,12 +5,14 @@ interface WeatherCardProps {
   name: string;
   units: Units;
   weather: Weather;
+  headingLevel?: 2 | 3;
 }
 
-export function WeatherCard({ name, units, weather }: WeatherCardProps) {
+export function WeatherCard({ name, units, weather, headingLevel }: WeatherCardProps) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   return (
     <article className="weather__card">
-      <h2 className="weather__card-title">{name}</h2>
+      <Heading className="weather__card-title">{name}</Heading>
       <span>{formatTemperature(weather.tempC, units)}</span>
     </article>
   );
