@@ -1,20 +1,53 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
+import { useState } from 'react';
+import { type SearchQuery, type Units } from './types';
+import { useWeatherSearch } from './hooks';
+import {
+  createSavedLocation,
+  SavedLocations,
+  SearchBar,
+  SearchResult,
+  useSavedLocations,
+} from './features';
+import { isSameLocation } from './utils';
+import { CrashButton } from './components';
+
 export function App() {
+  const [units, setUnits] = useState<Units>('metric');
+  const [query, setQuery] = useState<SearchQuery | null>(null);
+  const search = useWeatherSearch(query);
+  const { savedLocations, add, remove, refetchStart, refetchSuccess, refetchError } =
+    useSavedLocations();
+
+  const isSaved =
+    search.status === 'success' &&
+    savedLocations.some((savedLocation) => isSameLocation(savedLocation, search));
+
+  function handleRetry(): void {
+    if (!query) return;
+
+    setQuery({ ...query });
+  }
+
+  function handleSave(): void {
+    if (search.status !== 'success') return;
+    add(createSavedLocation(search, crypto.randomUUID()));
+  }
+
   return (
     <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
+      <section className="search">
+        <h1>Weather Dashboard</h1>
+        <CrashButton />
+        <SearchBar units={units} onUnitsChange={setUnits} onSearch={setQuery} />
+      </section>
+      <SearchResult search={search} isSaved={isSaved} onSave={handleSave} onRetry={handleRetry} />
+      <SavedLocations
+        locations={savedLocations}
+        onRemove={remove}
+        onRefetch={refetchStart}
+        onRefetchSuccess={refetchSuccess}
+        onRefetchError={refetchError}
+      />
     </main>
   );
 }
