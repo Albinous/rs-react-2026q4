@@ -1,9 +1,16 @@
 import { useReducer } from 'react';
 import type { SavedLocation, Weather } from '../../types';
 import { savedLocationsReducer } from './saved-locations-reducer';
+import { isSavedLocationArray } from './is-saved-location';
+import { readLocalStorage, useLocalStorage } from '../../hooks';
+
+const STORAGE_KEY = 'weather:saved-locations';
 
 export function useSavedLocations() {
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
+  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, [], () =>
+    readLocalStorage(STORAGE_KEY, [], isSavedLocationArray),
+  );
+  useLocalStorage(STORAGE_KEY, savedLocations);
 
   function add(location: SavedLocation) {
     dispatch({ type: 'add', location });

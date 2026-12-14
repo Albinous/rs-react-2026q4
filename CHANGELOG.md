@@ -372,6 +372,22 @@
 
 - **Did:** `SavedLocationItem` calls `useLocationRefetch`; `SavedLocations` passes `onRefetchSuccess` / `onRefetchError` through. Student also added `src/features/saved-locations/use-saved-locations.ts`: it wraps `useReducer(savedLocationsReducer, [])` and returns `savedLocations` plus named functions `add`, `remove`, `refetchStart`, `refetchSuccess`, `refetchError`, so App no longer calls `dispatch`. App passes these straight to the components. tsc, lint, format and tests pass.
 - **Options considered:** Extracting the reducer wiring into a feature hook was not discussed beforehand.
-- **Decision & justification:** Reason for `useSavedLocations` to be given by the student.
+- **Decision & justification:** `useSavedLocations`: "a hook so localStorage is connected in one place."
+- **Concepts explained:** Prop drilling (passing props through a component that does not use them).
+- **TODO:** Student reports the browser check passed ("everything works"). Explain-back on prop drilling: it becomes a problem "when there are many levels". Next: commit, then `useLocalStorage` (Feature 5).
+
+## 2026-12-15 — `useLocalStorage` design (Feature 5)
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A: a `useState`-like `[value, setValue] = useLocalStorage(key, initial)`. B: read the initial value for the reducer's init function plus a hook that saves on every change. Criteria: reuse beyond saved locations; fitting with `useReducer` (its third argument, the init function); corrupted storage; what is persisted (a `loading` item after reload); typing without `any`. Reading: `docs/hooks.md` → Custom Hooks; React docs `useReducer` → initializer function.
+- **Decision & justification:** B: the reducer's init function plus a saving hook. Corrupted data → `try/catch` and a fallback. An item saved as `loading` resumes its refetch after reload: kept on purpose. `JSON.parse` result typed as `unknown` with a minimal shape check.
 - **Concepts explained:** —
-- **TODO:** Student reports the browser check (Update → new temp; Update + Remove → canceled request, clean console; Offline → item error and old temp kept). Then commit. Next: `useLocalStorage` (Feature 5).
+- **TODO:** Why B: "because the state is in the reducer" (a `useState`-like hook would own a second copy of the state). Shape check: the generic hook takes a validator function as a parameter (type guard). Implement.
+
+## 2026-12-15 — `useLocalStorage` implemented
+
+- **Did:** Student wrote `src/hooks/use-local-storage.ts`. `readLocalStorage<T>(key, fallback, isValid)` does `getItem` → `JSON.parse` as `unknown` → type guard → value or fallback, all inside `try/catch`. `useLocalStorage<T>(key, value)` writes `JSON.stringify(value)` in an effect on `[key, value]`. `isSavedLocationArray` (type guard) lives in the saved-locations feature. `useSavedLocations` uses `readLocalStorage` as the `useReducer` init function and calls `useLocalStorage` with key `weather:saved-locations`. tsc, lint, format and tests pass.
+- **Options considered:** How the hook hands the initial value to the reducer (separate read function vs returning it from the hook).
+- **Decision & justification:** A separate generic `readLocalStorage` function used as the reducer initializer, plus a write-only hook.
+- **Concepts explained:** `Array.isArray(unknown)` narrows to `any[]`, so `item.id` compiles without a real check.
+- **TODO:** Done: the guard annotates `item: unknown` (no `any` leak) and checks `id`, `name`, `latitude`, `longitude`, `units` with `in` + `typeof`; `setItem` is wrapped in `try/catch`; import goes through `hooks/index.ts`. Still open: `status` and `weather` are not checked; the student should be ready to defend the read-function + write-hook split at review; browser check; commit.
