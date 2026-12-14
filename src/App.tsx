@@ -1,7 +1,13 @@
 import { useReducer, useState } from 'react';
 import { type SearchQuery, type Units } from './types';
 import { useWeatherSearch } from './hooks';
-import { createSavedLocation, savedLocationsReducer, SearchBar, SearchResult } from './features';
+import {
+  createSavedLocation,
+  SavedLocations,
+  savedLocationsReducer,
+  SearchBar,
+  SearchResult,
+} from './features';
 import { isSameLocation } from './utils';
 
 export function App() {
@@ -28,6 +34,13 @@ export function App() {
     });
   }
 
+  function handleRemove(id: string): void {
+    dispatch({
+      type: 'remove',
+      id,
+    });
+  }
+
   return (
     <main>
       <section className="search">
@@ -35,6 +48,7 @@ export function App() {
         <SearchBar units={units} onUnitsChange={setUnits} onSearch={setQuery} />
       </section>
       <SearchResult search={search} isSaved={isSaved} onSave={handleSave} onRetry={handleRetry} />
+      <SavedLocations locations={savedLocations} onRemove={handleRemove} onRefetch={() => {}} />
     </main>
   );
 }

@@ -335,3 +335,11 @@
 - **Decision & justification:** Student: "React can render a tag from a variable if it starts with a capital letter." Correct; mechanism refined below.
 - **Concepts explained:** JSX treats a lowercase name (`<heading>`) as a literal HTML tag string and a capitalised one (`<Heading>`) as a JS variable reference, so the variable's value (`'h2'`/`'h3'` or a component) is rendered.
 - **TODO:** Commit the current state, then SavedLocations + App wiring.
+
+## 2026-12-14 — SavedLocations list wired into App
+
+- **Did:** SavedLocationItem committed (`431fae8`, with `headingLevel={3}`). Student wrote `SavedLocations.tsx`: a `<section>` with `<h2>Saved Locations</h2>`, "No saved locations" when empty, otherwise `<ul>` + `map` with `key={location.id}`. App renders it as the third area; `handleRemove` dispatches `remove`; `onRefetch` is a no-op placeholder. tsc, lint, format and tests pass.
+- **Options considered:** —
+- **Decision & justification:** Implements the earlier plan (callbacks, `id` as key, empty state).
+- **Concepts explained:** —
+- **TODO:** `id: id` can be shorthand. Manual browser check (Save → listed → Remove → Save enabled again). Next decision: how per-item refetch runs through `useEffect` (Feature 6).
