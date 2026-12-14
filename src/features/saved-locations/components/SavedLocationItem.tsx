@@ -1,13 +1,24 @@
 import { ErrorMessage, Loader, WeatherCard } from '../../../components';
-import type { SavedLocation } from '../../../types';
+import { useLocationRefetch } from '../../../hooks';
+import type { SavedLocation, Weather } from '../../../types';
 
 interface SavedLocationItemProps {
   location: SavedLocation;
   onRemove: (id: string) => void;
   onRefetch: (id: string) => void;
+  onRefetchSuccess: (id: string, weather: Weather) => void;
+  onRefetchError: (id: string, message: string) => void;
 }
 
-export function SavedLocationItem({ location, onRemove, onRefetch }: SavedLocationItemProps) {
+export function SavedLocationItem({
+  location,
+  onRemove,
+  onRefetch,
+  onRefetchSuccess,
+  onRefetchError,
+}: SavedLocationItemProps) {
+  useLocationRefetch({ location, onRefetchSuccess, onRefetchError });
+
   return (
     <li>
       {location.weather ? (

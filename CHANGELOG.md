@@ -343,3 +343,35 @@
 - **Decision & justification:** Implements the earlier plan (callbacks, `id` as key, empty state).
 - **Concepts explained:** —
 - **TODO:** `id: id` can be shorthand. Manual browser check (Save → listed → Remove → Save enabled again). Next decision: how per-item refetch runs through `useEffect` (Feature 6).
+
+## 2026-12-14 — Per-item refetch: where the `useEffect` lives
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** A: an effect per `SavedLocationItem` (or a hook it calls) that fetches when its `status` becomes `'loading'`. B: one effect in App (or an App-level hook) that watches the whole list. Criteria: abort when an item is removed mid-load; duplicate requests when the list changes; components staying presentational; testing with a mocked `fetch`. Reading: `docs/hooks.md` → Basic Hooks (`useEffect` deps and cleanup), React docs `useEffect` → "Fetching data".
+- **Decision & justification:** A, an effect per item: "so that abort is called on removal" (the item's cleanup runs on unmount).
+- **Concepts explained:** —
+- **TODO:** Student answers: callbacks `onRefetchSuccess` / `onRefetchError`; effect deps `latitude, longitude, units, status`; logic goes into a custom hook so the item stays presentational. Open: function props in effect deps change identity on every App render.
+
+## 2026-12-14 — Stable callbacks inside the refetch effect
+
+- **Did:** Decision only, no code yet.
+- **Options considered:** `useCallback` in App vs `useEffectEvent` inside the hook vs leaving callbacks out of deps and silencing `react/exhaustive-deps`. Criteria: where the fix lives (App vs hook); what happens if a future caller forgets `useCallback`; whether silencing the linter can be defended at review. Reading: `docs/hooks.md` → Advanced Hooks (`useCallback`), React docs "Separating Events from Effects".
+- **Decision & justification:** `useEffectEvent`: "the solution lives in the hook, so App doesn't have to remember `useCallback`."
+- **Concepts explained:** Student traced it: a function declared in App is new on every render, so as an effect dep it changes every time. The loading item's effect would clean up (`abort`) and refetch on every App render.
+- **TODO:** Implement the refetch hook, item callbacks, and App handlers (`refetchStart` / `refetchSuccess` / `refetchError`).
+
+## 2026-12-14 — `useLocationRefetch` hook
+
+- **Did:** Student wrote `src/hooks/location-refetch.ts`. The hook takes `latitude`, `longitude`, `units`, `status` and two callbacks. Callbacks are wrapped in `useEffectEvent`. The effect returns early unless `status === 'loading'`, calls `getWeather` with an `AbortController`, ignores aborted errors, and aborts in cleanup. Deps are `[status, latitude, longitude, units]`. tsc, lint (no `exhaustive-deps` warning) and format pass.
+- **Options considered:** —
+- **Decision & justification:** Implements the earlier decisions: per-item effect, primitive deps, `useEffectEvent`.
+- **Concepts explained:** —
+- **TODO:** Done: the hook now takes one object `{ location, onRefetchSuccess, onRefetchError }`, destructures primitives for deps (`id, status, latitude, longitude, units`), passes `id` to the callbacks, uses lowercase names, and is exported from `hooks/index.ts`. Nit: the interface is named `...Props` (hooks take params/options). Next: use it in SavedLocationItem, pass callbacks through SavedLocations, App handlers.
+
+## 2026-12-15 — Per-item refetch wired; `useSavedLocations` hook
+
+- **Did:** `SavedLocationItem` calls `useLocationRefetch`; `SavedLocations` passes `onRefetchSuccess` / `onRefetchError` through. Student also added `src/features/saved-locations/use-saved-locations.ts`: it wraps `useReducer(savedLocationsReducer, [])` and returns `savedLocations` plus named functions `add`, `remove`, `refetchStart`, `refetchSuccess`, `refetchError`, so App no longer calls `dispatch`. App passes these straight to the components. tsc, lint, format and tests pass.
+- **Options considered:** Extracting the reducer wiring into a feature hook was not discussed beforehand.
+- **Decision & justification:** Reason for `useSavedLocations` to be given by the student.
+- **Concepts explained:** —
+- **TODO:** Student reports the browser check (Update → new temp; Update + Remove → canceled request, clean console; Offline → item error and old temp kept). Then commit. Next: `useLocalStorage` (Feature 5).

@@ -1,12 +1,12 @@
-import { useReducer, useState } from 'react';
+import { useState } from 'react';
 import { type SearchQuery, type Units } from './types';
 import { useWeatherSearch } from './hooks';
 import {
   createSavedLocation,
   SavedLocations,
-  savedLocationsReducer,
   SearchBar,
   SearchResult,
+  useSavedLocations,
 } from './features';
 import { isSameLocation } from './utils';
 
@@ -14,7 +14,8 @@ export function App() {
   const [units, setUnits] = useState<Units>('metric');
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const search = useWeatherSearch(query);
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
+  const { savedLocations, add, remove, refetchStart, refetchSuccess, refetchError } =
+    useSavedLocations();
 
   const isSaved =
     search.status === 'success' &&
@@ -28,17 +29,7 @@ export function App() {
 
   function handleSave(): void {
     if (search.status !== 'success') return;
-    dispatch({
-      type: 'add',
-      location: createSavedLocation(search, crypto.randomUUID()),
-    });
-  }
-
-  function handleRemove(id: string): void {
-    dispatch({
-      type: 'remove',
-      id,
-    });
+    add(createSavedLocation(search, crypto.randomUUID()));
   }
 
   return (
@@ -48,7 +39,13 @@ export function App() {
         <SearchBar units={units} onUnitsChange={setUnits} onSearch={setQuery} />
       </section>
       <SearchResult search={search} isSaved={isSaved} onSave={handleSave} onRetry={handleRetry} />
-      <SavedLocations locations={savedLocations} onRemove={handleRemove} onRefetch={() => {}} />
+      <SavedLocations
+        locations={savedLocations}
+        onRemove={remove}
+        onRefetch={refetchStart}
+        onRefetchSuccess={refetchSuccess}
+        onRefetchError={refetchError}
+      />
     </main>
   );
 }
