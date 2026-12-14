@@ -9,6 +9,7 @@ import {
   useSavedLocations,
 } from './features';
 import { isSameLocation } from './utils';
+import { CrashButton } from './components';
 
 export function App() {
   const [units, setUnits] = useState<Units>('metric');
@@ -36,6 +37,7 @@ export function App() {
     <main>
       <section className="search">
         <h1>Weather Dashboard</h1>
+        <CrashButton />
         <SearchBar units={units} onUnitsChange={setUnits} onSearch={setQuery} />
       </section>
       <SearchResult search={search} isSaved={isSaved} onSave={handleSave} onRetry={handleRetry} />
