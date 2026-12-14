@@ -439,3 +439,19 @@
 - **Decision & justification:** App first, "to raise coverage quickly" (one test runs App, SearchBar, hooks, API layer and components).
 - **Concepts explained:** —
 - **TODO:** ErrorBoundary 0% and CrashButton 60% (Feature 7 untested). Retry (App 26–28), units select (SearchBar 32–33) and `useLocalStorage` read fallbacks untested. The refetch test doesn't prove that new data arrived (same mock temperature both times). The task lists tests for "the custom hook" (`renderHook` could test one directly). Commit the tests.
+
+## 2026-12-15 — ErrorBoundary test
+
+- **Did:** Committed in `ce03051` together with the other tests. The test renders `<ErrorBoundary><App /></ErrorBoundary>` with `console.error` silenced by `vi.spyOn(...).mockImplementation`, clicks the crash button, expects the alert "Something went wrong", clicks "Try again" and expects the search textbox back. 26/26 tests pass. Coverage: statements 89.9%, branches 76.8%, functions 94.7%, lines 92.0%; ErrorBoundary and CrashButton are fully covered.
+- **Options considered:** Trigger via the real CrashButton inside App vs a tiny throwing child component.
+- **Decision & justification:** Real CrashButton inside App, which tests the actual Feature 7 demo flow.
+- **Concepts explained:** Silencing expected console errors with a spy.
+- **TODO:** The spy is never restored (`mockRestore` / `vi.restoreAllMocks`). The test doesn't assert that the error was logged, which Feature 7 requires (the spy could check it). Still open: Retry (App 26–28), units select, refetch test with identical temperatures, a direct hook test. Then deploy.
+
+## 2026-12-15 — Plan: refetch test with new data; direct hook test
+
+- **Did:** Decisions only.
+- **Options considered:** Whether the refetch test proves new data (both mocked responses are 10). Whether hooks covered only through App satisfy "tests for the custom hook" (`renderHook` alternative).
+- **Decision & justification:** Student: "No, the test doesn't prove it: both responses are the same. I'll mock the second weather request to return 20 instead of 10 and check that 20 appears on screen." Add a separate `useLocalStorage` test with `renderHook`: "the task explicitly requires a hook test."
+- **Concepts explained:** —
+- **TODO:** Deferred by student: "maybe let's finish and deploy". The refetch-with-20 test, the direct `renderHook` test (which the student said the task requires), asserting the logged error and restoring the spy are all postponed. Revisit before submitting the PR. Coverage thresholds are already met.
