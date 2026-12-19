@@ -103,3 +103,35 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** —
 - **TODO:** `RootError` review questions still open (link vs heading order, mixed `<>`/`<div>`, `BackToLayout` naming, how to test it). Duplicated `'/character/:id'` pattern in `routes.tsx` and `Layout.tsx`. Next: API layer + list loader.
+
+## 2026-12-20 — RootError tests and a shared character path
+
+- **Did:** Student reworked `RootError`: heading first, link last, `<section>` everywhere, link renamed to `BackHomeLink`, `role="alert"` on two of the three branches. Added `src/pages/RootError.test.tsx`: a test-only `createMemoryRouter` with `errorElement: <RootError />` and 3 tests — an `Error` thrown in render, `data('Not found', { status: 404 })` thrown from a loader, a non-`Error` value thrown from a loader (with an explained `oxlint-disable-next-line no-throw-literal`); `console.error` is silenced with `vi.spyOn` + `restoreAllMocks`. Moved the detail path into `src/features/characters/paths.ts` (`CHARACTER_PATH`), used by both `routes.tsx` and `Layout.tsx`. `pnpm test` 8/8 pass, `lint`, `format` and `tsc` clean.
+- **Options considered:** n/a — answers the open `RootError` review questions.
+- **Decision & justification:** Test `RootError` through its own small route array, not the app `routes` (student's approach). One constant for the detail path so `routes` and `Layout` can't drift apart.
+- **Concepts explained:** —
+- **TODO:** `role="alert"` is missing on the `instanceof Error` branch. Explain why the tests silence `console.error`. Justification for `createMemoryRouter` with the real `routes` is still owed. Next: API layer + list loader plan.
+
+## 2026-12-20 — API layer and list loader plan
+
+- **Did:** Student planned the API layer and the list loader (no code yet).
+- **Options considered:** Where `fetch` lives (separate API module vs inside the loader); what the loader returns in each case; where `signal` comes from. Reading: Rick & Morty API docs, React Router loader docs.
+- **Decision & justification:**
+  - _Types:_ `info` (`count`, `pages`, `next`, `prev`) and `results`. List needs `id`, `name`, `image`; detail adds `status`, `species`, `gender`, `origin.name`, `location.name`.
+  - _API module:_ `getCharacters(page, search, signal)` and `getCharacter(id, signal)` — "the loader stays thin, API functions are reusable and tested separately. For MSW it makes no difference."
+  - _Loader results:_ normal → list data; missing/invalid `page` → `redirect` to `page=1` keeping `search`; API 404 (empty search or page past the last) → empty list + "No characters found" — "not an error for the user"; 500 or no network → the list `errorElement`.
+  - _`signal`:_ from the loader's `request.signal`, passed through the API function to `fetch`; React Router aborts stale requests itself.
+  - _Silencing `console.error` in tests:_ "React logs the errors to the console, so I silenced them with this function."
+- **Concepts explained:** —
+- **TODO:** Decide how to get a typed value from `response.json()` without `any`. Decide how the API function reports "404" vs "other error" to the loader.
+
+## 2026-12-20 — Typing API responses and reporting API errors
+
+- **Did:** Chose how the API module types responses and reports errors (no code yet).
+- **Options considered:** Typing `response.json()`: `as` cast vs a hand-written type guard (`value is ...` on `unknown`) vs a schema library (Zod/Valibot). Criteria: when a wrong API shape is noticed, amount of code, a new dependency for two endpoints, testability. Reading: TypeScript Handbook → Narrowing (type predicates). Reporting errors: return `null`/empty on 404 + throw otherwise vs always throw with a status (own error class or `Response`) vs a result object `{ ok, data } | { ok, status }`. Criteria: where "404 means empty" lives (API vs loader), how it fits `getCharacter(id)` where 404 means "not found", testability.
+- **Decision & justification:**
+  - _Typing:_ type guard — "`as` checks nothing, it only tells TypeScript 'trust me'. If the API returns a different shape, the error surfaces somewhere in the UI. A type guard checks the response on arrival, so the error is clear right away." (Justification added by the student after the choice.)
+  - _Errors:_ always throw an error with a status; the loader decides what a 404 means — "404 means different things for the list (empty) and the detail (character not found), so whoever knows the context — the loader — should decide. The API stays the same for both functions." (Justification added by the student after the choice.)
+  - _Error form:_ own `ApiError` class with `status` (vs `Response` / `data()` from React Router) — "the API layer doesn't depend on the router, and the loader decides whether a 404 becomes an empty list or 'character not found'."
+- **Concepts explained:** `response.json()` returns `Promise<any>`.
+- **TODO:** Next: types + type guards, API module, MSW setup in the Vitest setup file, API function tests (success, 404, 500, wrong shape).

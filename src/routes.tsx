@@ -6,6 +6,7 @@ import { CharacterDetail } from './features/characters/pages/CharacterDetail';
 import { AboutPage } from './pages/AboutPage';
 import { NotFound } from './pages/NotFound';
 import { SelectCharacterHint } from './features/characters/components/SelectCharacterHint';
+import { CHARACTER_PATH } from './features/characters/paths';
 
 export const routes: RouteObject[] = [
   {
@@ -18,7 +19,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <SelectCharacterHint /> },
           {
-            path: 'character/:id',
+            path: CHARACTER_PATH,
             element: <CharacterDetail />,
           },
         ],

@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useMatch } from 'react-router';
+import { CHARACTER_PATH } from '../features/characters/paths';
 
 export function Layout() {
-  const characterMatch = useMatch('/character/:id');
+  const characterMatch = useMatch(CHARACTER_PATH);
   return (
     <>
       <header>

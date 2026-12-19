@@ -19,7 +19,7 @@ export function RootError() {
     );
   } else if (error instanceof Error) {
     return (
-      <section>
+      <section role="alert">
         <h2>Error</h2>
         <p>{error.message}</p>
         <BackHomeLink />
