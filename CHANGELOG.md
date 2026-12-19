@@ -87,3 +87,19 @@
 - **Decision & justification:** The index route now shows a hint instead of nothing (student's change to the earlier plan; no reason recorded).
 - **Concepts explained:** —
 - **TODO:** Fix the 2 lint warnings. `RootError` (`useRouteError` + way back) and the `NavLink` active state are still to do. The `/` tests will need updating once the list loader redirects to `?page=1`. Justification for `createMemoryRouter` with the real `routes` is still owed.
+
+## 2026-12-20 — RootError and the Characters NavLink
+
+- **Did:** Student implemented `RootError` with `useRouteError`: `isRouteErrorResponse` → status, `statusText` and string `data`; `instanceof Error` → `message`; otherwise "Unknown Error"; each branch has a link back to `/`. `Layout`: the "Characters" `NavLink` gets `active` when `isActive` or `useMatch('/character/:id')` matches. Tests: `renderAt` now creates `userEvent.setup()` and returns `{ router, user }`; new test "marks Characters as active on /character/1". Removed the useless fragments (lint warnings fixed). Current state: 1 of 5 tests fails ("opens the About page via the nav link" now starts at `/abc`), and `lint` + `tsc` fail on an unused `getByRole` import.
+- **Options considered:** n/a — implements the `RootError` and `NavLink` decisions above.
+- **Decision & justification:** `useMatch` added next to the `className` callback because `isActive` is false on `/character/:id` (student's implementation).
+- **Concepts explained:** `userEvent.setup()` vs calling `userEvent` directly.
+- **TODO:** Fix the failing test and the unused import. Decide how to test `RootError` (no route in `routes` throws yet). Justification for `createMemoryRouter` with the real `routes` is still owed.
+
+## 2026-12-20 — Tests and lint green again
+
+- **Did:** Student restored the About nav test to start at `/` and removed the unused `getByRole` import. `pnpm test` 5/5 pass, `lint`, `format` and `tsc` clean.
+- **Options considered:** n/a — fix.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** —
+- **TODO:** `RootError` review questions still open (link vs heading order, mixed `<>`/`<div>`, `BackToLayout` naming, how to test it). Duplicated `'/character/:id'` pattern in `routes.tsx` and `Layout.tsx`. Next: API layer + list loader.
