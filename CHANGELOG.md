@@ -1,1 +1,89 @@
 # Decision log — Character Catalog (Task 2)
+
+## 2026-12-18 — Router choice
+
+- **Did:** Chose the router for the app (no code yet).
+- **Options considered:** React Router vs TanStack Router. Criteria: API for nested layouts / path params / search params, data-loading model, bundle & learning cost, how the choice pairs with later state/query choices. Reading: `docs/router.md` (Getting Started, API Reference), TanStack Router official docs.
+- **Decision & justification:** TanStack Router — "loading is tied to the URL, cancelling stale requests is built in, each route has its own error handling, and the router calls the route's loader before showing the page and manages loading itself."
+- **Concepts explained:** What a route loader is; that the router choice pairs with later state/query library choices.
+- **TODO:** Confirm what is specific to TanStack vs React Router data mode (several listed features exist in both). Next: code-based vs file-based route definition.
+
+## 2026-12-18 — Router choice revised: React Router (data mode)
+
+- **Did:** Student switched from TanStack Router to React Router in data mode (no code yet). Supersedes the previous entry.
+- **Options considered:** React Router vs TanStack Router (criteria as above); for React Router, data mode (`createBrowserRouter`, loaders/actions, `errorElement`) vs declarative mode (`<BrowserRouter>`, fetching in components). Reading: `docs/router.md` → Getting Started and the data-router links.
+- **Decision & justification:** React Router, data mode.
+  - _Router:_ "There is course theory for it, and it's more common in projects and job listings. TanStack is stronger at typing search params out of the box — I'll compensate with my own function that parses and validates `page` and `search` from the URL."
+  - _Data mode:_ "Loading and errors live in the routes (`loader`, `useNavigation`, `errorElement`), not in every component, so components stay simpler. A loader can be tested as a plain function, without rendering. The cost is new concepts, and I've budgeted time for them."
+- **Concepts explained:** Loader-based route loading, per-route error handling and request cancellation (`request.signal`) also exist in React Router data mode.
+- **TODO:** Write and unit-test the `page`/`search` parse-and-validate function. Next decision: URL schema for page, selected item and search.
+
+## 2026-12-18 — URL schema
+
+- **Did:** Chose the URL schema for page, selected item and search (no code yet).
+- **Options considered:** (1) everything in query (`/?page=2&search=rick&details=5`); (2) detail in the path, the rest in query (`/character/5?page=2&search=rick`); (3) everything in the path (`/2/5`), search in query. Criteria: detail as a nested route rendered via `Outlet`, what "close" does to `page`/`search`, shareable links and back/forward, resetting page on a new search, parent loader revalidation (`shouldRevalidate`). Reading: `docs/router.md` → Basic Routing, Hooks (`useSearchParams`, `useParams`).
+- **Decision & justification:** Option 2 — "Option 1 doesn't satisfy the 'route with a param' requirement, option 3 makes resetting the page harder; option 2 covers every point, its only cost is not losing `page` and `search` when the detail is closed."
+- **Concepts explained:** Path params vs search params; how each schema maps onto nested routes.
+- **TODO:** Make links to the detail and the close control carry the current query string. Decide whether the list loader should re-run when only the detail changes (`shouldRevalidate`).
+
+## 2026-12-18 — Route tree plan
+
+- **Did:** Student sketched the route tree (no code yet): root `/` Layout (header + nav, `Outlet` #1, `errorElement: RootError`) → pathless `CharactersPage` (list + pagination + search, `Outlet` #2, loader reads `page` (default 1) and `search` from `request.url`, `errorElement: ListError`) → `index` (nothing selected) and `character/:id` → `CharacterDetail` (loader reads `id` from `params`, `errorElement: DetailError` for load errors / not found, list stays); siblings `about` → `AboutPage`, `*` → `NotFound` inside Layout.
+- **Options considered:** n/a — planning step that implements the URL schema decision above.
+- **Decision & justification:** Student's own plan — errors are scoped per route so navigation stays visible on a list error, and the list stays visible on a detail error; 404 renders inside Layout so navigation is visible.
+- **Concepts explained:** Pathless layout routes, index routes, nested `errorElement` scoping.
+- **Review answers (student):** (1) a shared `Loader` UI component, shown by `CharactersPage` (stays on screen while the detail loads), which learns about loading via `useNavigation()`; (2) opening a detail doesn't re-run the list loader (query unchanged); changing page re-runs both list and detail loaders — the detail one can be skipped with `shouldRevalidate`; (3) `?page=abc` → page 1, `?page=999` → 404 from the API, `/character/abc` → 404 "not found" without a request; (4) no `index` route needed — `Outlet` #2 renders nothing when no child matches.
+- **TODO:** Keep the URL matching the visible page for invalid `page` (redirect vs silently show page 1). Distinguish list vs detail loading in `useNavigation()`. Handle an empty search result (the API answers 404 for "no matches"). Next: install `react-router`, implement router + Layout + `Outlet` + stub pages.
+
+## 2026-12-18 — Edge cases: invalid page, detail loading, empty search
+
+- **Did:** Decided how three edge cases behave (no code yet).
+- **Options considered:** Invalid `page`: silently show page 1 vs `redirect` to `?page=1` from the loader (criterion: the URL must always match the visible page). Detail vs list loading: what in `useNavigation()` tells them apart (`navigation.location`). Empty search (API answers 404): show `ListError` vs a "nothing found" state.
+- **Decision & justification:**
+  - _Missing / invalid `page` (`/`, `/?page=abc`):_ list loader `redirect`s to `?page=1` — "by the requirement, `page` is always in the URL and matches the visible page."
+  - _Out of range (`/?page=999`) or no matches:_ list loader turns the API 404 into one message "No such page / nothing found" — student chose not to tell the two cases apart.
+  - _`/character/abc`:_ detail loader sees a non-numeric `id` and throws 404 without calling the API → `DetailError` "Character not found", the list stays.
+  - _Detail vs list loading:_ first idea `pathname.startsWith('/character/')` (wrong when changing page with a detail open); revised to comparing `navigation.location.pathname` with the current `location.pathname`.
+- **Concepts explained:** `redirect` from a loader; `navigation.location` as the pending destination vs the current `location`.
+- **TODO:** Check the detail-loading condition when closing a detail (`/character/5` → `/`).
+
+## 2026-12-19 — Router + Layout (Feature 2, first slice)
+
+- **Did:** Student installed `react-router` and wrote the first slice: route config in `src/routes.tsx` (separate module so tests can reuse it), `createBrowserRouter` + `RouterProvider` in `main.tsx`, `Layout` with `NavLink`s and `Outlet`, stub pages (`CharactersPage` with its own `Outlet`, `CharacterDetail`, `AboutPage`, `NotFound`, `RootError`). `pnpm lint`, `pnpm format` and `tsc --noEmit` are clean; `pnpm test` did not run — the Vitest worker timed out before any test file ran.
+- **Options considered:** n/a — implements the route tree plan above.
+- **Decision & justification:** Route config kept in its own module (planned reuse with `createMemoryRouter` in tests).
+- **Concepts explained:** Correction to the route tree review: a pathless layout route only matches through a child, so without `{ index: true }` the path `/` would not render `CharactersPage` at all. The earlier answer (4) "no `index` route needed" was wrong, and the coach missed it at the time. The student's code keeps the index route.
+- **TODO:** Investigate the Vitest worker timeout. Replace or remove the starter `App.tsx` / `App.test.tsx` (no longer rendered). `RootError`: use `useRouteError` and add a way back. Check `NavLink` active state on `/character/:id`.
+
+## 2026-12-19 — Router slice review follow-ups
+
+- **Did:** Student answered the review questions on the first router slice (no code changes yet).
+- **Options considered:** `RootError`: how to tell what failed (`useRouteError`). `NavLink` active state on `/character/:id` (`end` prop, how `NavLink` matches). Starter `App.tsx` / `App.test.tsx`: remove vs repurpose.
+- **Decision & justification:**
+  - _Index route:_ student verified it — without it the pathless `CharactersPage` has no child that matches `/`, so it doesn't render.
+  - _`RootError`:_ tell errors apart by status (404) or with `instanceof`.
+  - _`NavLink` "Characters":_ should be active on `/character/:id` — "it's the same section."
+  - _Starter `App.tsx` / `App.test.tsx`:_ delete — "no longer needed."
+- **Concepts explained:** `isRouteErrorResponse` (thrown `Response`, has `status`) vs `instanceof Error` (JS error); `NavLink` matching for `to="/"`.
+- **TODO:** Choose how `RootError` lets the user leave the page. Implement the `NavLink` active state. Unit testing strategy decision before writing the replacement test. `pnpm test` result still to report (worker timeout).
+
+## 2026-12-19 — Unit testing strategy
+
+- **Did:** Chose the unit testing approach (no test code yet). Also settled two review follow-ups.
+- **Options considered:** What to test with RTL vs as plain functions (loaders, `page`/`search` parsing); rendering routes in tests (real `routes` + `createMemoryRouter` with `initialEntries` vs rendering components one by one); network mocking (`vi.spyOn`/`vi.stubGlobal` on `fetch`, `vi.mock` of an API module, MSW). Reading: Vitest Mocking guide, RTL intro, React Router testing with `createMemoryRouter`.
+- **Decision & justification:**
+  - _Scope:_ RTL for everything the user sees — paging, the list, opening and closing a detail.
+  - _Rendering:_ real `routes` + `createMemoryRouter`. Declined by student — chose it but gave no reason. Justification still owed.
+  - _Network:_ MSW — "it intercepts requests by URL."
+  - _`RootError`:_ navigation is not visible there, so `RootError` gets its own way back.
+  - _`NavLink` active state:_ via the `className` callback.
+- **Concepts explained:** An `errorElement` on the root route replaces the whole `Layout`.
+- **TODO:** Install MSW (`msw/node` server in the Vitest setup). Decide whether loaders and the `page`/`search` parser also get plain-function tests. Check what `isActive` is on `/character/1`. `pnpm test` result still to report.
+
+## 2026-12-19 — First routing tests
+
+- **Did:** Student removed the starter `App.tsx` / `App.test.tsx`. Added `SelectCharacterHint` as the index route element ("Select a character to see details"). Wrote `src/routes.test.tsx`: a `renderAt(path)` helper (real `routes` + `createMemoryRouter` + `initialEntries`) and 4 tests — hint on `/`, About on `/about`, 404 on `/abc` with the back link to `/`, the About nav link. `pnpm test`: 4/4 pass (~6 s, the earlier worker timeout is gone). `format` and `tsc` clean; `lint` has 2 `jsx-no-useless-fragment` warnings (`SelectCharacterHint`, `CharacterDetail`).
+- **Options considered:** n/a — implements the unit testing strategy above.
+- **Decision & justification:** The index route now shows a hint instead of nothing (student's change to the earlier plan; no reason recorded).
+- **Concepts explained:** —
+- **TODO:** Fix the 2 lint warnings. `RootError` (`useRouteError` + way back) and the `NavLink` active state are still to do. The `/` tests will need updating once the list loader redirects to `?page=1`. Justification for `createMemoryRouter` with the real `routes` is still owed.
