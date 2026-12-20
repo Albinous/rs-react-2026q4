@@ -135,3 +135,23 @@
   - _Error form:_ own `ApiError` class with `status` (vs `Response` / `data()` from React Router) — "the API layer doesn't depend on the router, and the loader decides whether a 404 becomes an empty list or 'character not found'."
 - **Concepts explained:** `response.json()` returns `Promise<any>`.
 - **TODO:** Next: types + type guards, API module, MSW setup in the Vitest setup file, API function tests (success, 404, 500, wrong shape).
+
+## 2026-12-20 — Character types and type guards
+
+- **Did:** Student wrote `src/features/characters/types.ts` (`CHARACTER_STATUSES` `as const` → `CharacterStatus` union; `Character` with `id`, `name`, `status`, `species`, `gender`, `image`; `CharacterListItem = Pick<Character, 'id' | 'name' | 'image'>`; `CharactersResponse` with `info.count`, `info.pages` and `results`) and `src/features/characters/guards.ts` (`isObject`, `isCharacterListItem`, `isCharacter` building on it, `isCharacterInfo`, `isCharactersResponse` with `results.every(isCharacterListItem)`), all taking `unknown` with no `as`. `lint`, `tsc`, `format` clean. No tests for the guards yet.
+- **Options considered:** n/a — implements the type guard decision above.
+- **Decision & justification:** Status checked against a const tuple so the type and the runtime check share one source.
+- **Concepts explained:** —
+- **TODO:** `origin.name` / `location.name` (planned for the detail) are not in `Character` yet. `info.next` / `prev` dropped — confirm pagination only needs `pages`. `gender` is a plain `string` while `status` is a union — decide. Unit tests for the guards.
+
+## 2026-12-20 — Types review follow-ups
+
+- **Did:** Student answered the types/guards review (code changes pending).
+- **Options considered:** Whether to add `origin.name` / `location.name`; whether `info.next` / `prev` are needed; `status` union vs `gender` as `string`; naming the `info` type.
+- **Decision & justification:**
+  - _Detail fields:_ drop `origin` and `location`; the detail shows `status`, `species`, `gender` — "fewer nested checks, and that's enough for the detail to differ from the card."
+  - _Pagination:_ only `pages` — "the current page comes from the URL, so 'next' shows if `page < pages`, 'previous' if `page > 1`; `next`/`prev` aren't needed."
+  - _`status` vs `gender`:_ keep the union for `status` "if status affects display, e.g. a badge colour — then the list of values really matters"; `gender` stays `string`.
+  - _`info`:_ extract `export interface CharactersInfo { count; pages }`; the guard becomes `value is CharactersInfo` — "more readable."
+- **Concepts explained:** —
+- **TODO:** Apply the `CharactersInfo` change. Where `isObject` should live (not answered yet). Unit tests for the guards. Then `ApiError` + API functions.
