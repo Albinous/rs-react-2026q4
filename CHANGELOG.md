@@ -195,3 +195,43 @@
 - **Decision & justification:** API layer carries no user text — "`fetch` passes its own error through, the `errorElement` shows it as a general failure" (consistent with "the caller with context decides").
 - **Concepts explained:** —
 - **TODO:** MSW setup in `vitest.setup.ts`; API tests: success for both functions, 404 (`instanceof ApiError` + `status`), 500, wrong shape, query string (`page`, `name` only when `search` is set).
+
+## 2026-12-21 — MSW setup and API tests
+
+- **Did:** Student installed `msw` (3.0.12) and added `src/mocks/` (`fixtures.ts` with `rick` and `charactersPage`, `handlers.ts` with default handlers for the list and `/:id`, `server.ts` with `setupServer`), wired `listen` / `resetHandlers` / `close` in `vitest.setup.ts`, and wrote `characters-api.test.ts`: `getCharacters` — success, `page` sent and `name` omitted for an empty search, `name` sent otherwise (request URL captured in the handler), 404 and 500 → `ApiError` with the right `status`, wrong shape → `INVALID_RESPONSE_MESSAGE`; `getCharacter` — success, 404, wrong shape. Per-test overrides via `server.use()`. `pnpm coverage`: 28/28 pass, 98.59% statements (`src/mocks/handlers.ts` line 6 unused). `lint`, `format` clean. **`tsc` fails:** `onUnhandledRequest` is not a known option in MSW 3's `listen()` types, so the option is ignored and MSW falls back to its default (`warn`).
+- **Options considered:** Where handlers live (next to tests vs shared `src/mocks/`); what `listen` should do with unhandled requests. Reading: MSW Node.js integration, `server.use()`.
+- **Decision & justification:** Shared `src/mocks/` with default handlers, overridden per test; unhandled requests should be an error. No reason given for either. Justification still owed.
+- **Concepts explained:** MSW 3 renamed the unhandled-request option, so the intended `'error'` behaviour is not active.
+- **TODO:** Fix the `tsc` error with the MSW 3 option name. Decide whether `src/mocks/` counts toward coverage. Type the fixtures (`satisfies`). Optional: network error test.
+
+## 2026-12-21 — MSW 3 option fixed; single-call error test in progress
+
+- **Did:** Student renamed the option to `server.listen({ onUnhandledFrame: 'error' })` (MSW 3) — `tsc` is clean and unhandled requests now fail tests. Excluded `src/mocks/**` from coverage in `vite.config.ts`. Started rewriting the 404 test to call `getCharacters` once (`.catch((error: unknown) => error)`); currently fails: `.rejects` is used on the caught value, which is not a Promise (27/28 pass). `lint` warns `no-shadow` for the inner `error` in the same line.
+- **Options considered:** Count `src/mocks/` toward coverage or not.
+- **Decision & justification:** Exclude `src/mocks/**` from coverage. No reason given. Justification still owed.
+- **Concepts explained:** `.rejects` applies only to a Promise; once the rejection is caught, the error is a plain value.
+- **TODO:** Fix the single-call 404 test and the `no-shadow` warning. Type the fixtures (`satisfies`). Reasons for shared `src/mocks/` and `onUnhandledFrame: 'error'` still owed.
+
+## 2026-12-21 — Single-call error tests still failing
+
+- **Did:** Student renamed the inner variable (`apiError`, fixing `no-shadow`) and copied the `.catch(...)` + `expect(error).rejects...` pattern into the 500 and wrong-shape tests; a stray `getCharacters(2, 'qwerty')` call was added to the `getCharacter` 404 test. State: 3/28 failing (`.rejects` on a non-Promise); `lint` and `tsc` fail on the unused `error` in the `getCharacter` 404 test.
+- **Options considered:** n/a — fix in progress.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** `.rejects` unwraps a Promise; a caught error is a plain value and is asserted directly. `toThrow` expects a function (or a Promise via `.rejects`), not an error value. Get one test green before copying its pattern.
+- **TODO:** Fix the three tests and the stray line. Fixtures with `satisfies`. Then the list loader.
+
+## 2026-12-21 — API error tests: 404/500 green
+
+- **Did:** Student dropped `.rejects` in the single-call tests — 404 and 500 for `getCharacters`, 404 for `getCharacter` now assert the caught value directly (`toBeInstanceOf(ApiError)` + `toMatchObject({ status })`); removed the stray `getCharacters` call; typed fixtures with `satisfies Character` / `satisfies CharactersResponse`. State: 26/28 — both wrong-shape tests still fail (`toThrow` on an error value). `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — fix in progress.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** `satisfies` checks a literal against a type without widening it.
+- **TODO:** Fix the two wrong-shape tests. Explain `expect(promise).rejects.X` vs `expect(value).X` in own words. Then the list loader.
+
+## 2026-12-21 — API tests green
+
+- **Did:** Student fixed both wrong-shape tests (`toMatchObject({ message: INVALID_RESPONSE_MESSAGE })` on the caught value), removed the pointless `await`, and the 500 test now uses an empty search. `pnpm coverage`: 28/28 pass, 100% statements/branches/functions/lines. `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — fix.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** —
+- **TODO:** Explain `expect(promise).rejects.X` vs `expect(value).X` in own words. Next: `page`/`search` parser + list loader.
