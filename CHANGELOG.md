@@ -155,3 +155,19 @@
   - _`info`:_ extract `export interface CharactersInfo { count; pages }`; the guard becomes `value is CharactersInfo` — "more readable."
 - **Concepts explained:** —
 - **TODO:** Apply the `CharactersInfo` change. Where `isObject` should live (not answered yet). Unit tests for the guards. Then `ApiError` + API functions.
+
+## 2026-12-20 — Guard tests
+
+- **Did:** Student extracted `CharactersInfo` (guard is now `value is CharactersInfo`), moved `isObject` to `src/utils/is-object.ts` (answers "where should it live"), and wrote `src/features/characters/guards.test.ts`: `isCharacter` — valid, `null`, missing field, wrong type, unknown status; `isCharactersResponse` — valid, one invalid result, `info` without `pages`. `pnpm coverage`: 16/16 pass, `guards.ts` 91.3% statements (uncovered lines 32 and 41 — the non-object early returns of `isCharacterInfo` and `isCharactersResponse`). `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — implements the review follow-ups above.
+- **Decision & justification:** `isObject` lives in `src/utils` because nothing in it is character-specific.
+- **Concepts explained:** Reading the coverage report (uncovered line numbers).
+- **TODO:** Cover the two non-object early returns; `results` that is not an array. Next: `ApiError` + API functions + MSW.
+
+## 2026-12-20 — Guard tests: full coverage
+
+- **Did:** Student added `isCharactersResponse(null)` and `info: null` tests, covering both non-object early returns (the second one reached through `isCharactersResponse`, not by calling `isCharacterInfo` directly). `pnpm coverage`: 18/18 pass, 100% statements/branches/functions/lines. `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — closes the coverage gaps from the previous review.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** 100% coverage doesn't mean every case is tested (`results` not being an array is still unchecked).
+- **TODO:** Optional: `results: {}` test; the `isObject([])` question. Next: `ApiError` + API functions + MSW.
