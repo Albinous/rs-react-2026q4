@@ -171,3 +171,27 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** 100% coverage doesn't mean every case is tested (`results` not being an array is still unchecked).
 - **TODO:** Optional: `results: {}` test; the `isObject([])` question. Next: `ApiError` + API functions + MSW.
+
+## 2026-12-20 — ApiError
+
+- **Did:** Student wrote `src/features/characters/api/ApiError.ts` (`extends Error`, `readonly status`, default message, `name = 'ApiError'`, fields assigned in the constructor body) and added `BASE_URL = 'https://rickandmortyapi.com/api/character'` to `paths.ts`. `lint`, `tsc` clean.
+- **Options considered:** File name for the API functions: one file for both (e.g. `characters-api.ts`, `charactersApi.ts`, `api/index.ts`) vs one file per function (`getCharacters.ts`, `getCharacter.ts`). Criteria: consistency with existing file names (`ApiError.ts`, `is-object.ts`, `guards.ts`), finding a function by its file, imports from the loaders.
+- **Decision & justification:** Pending — student asked "what's the best name"; options and criteria given, choice is theirs.
+- **Concepts explained:** `erasableSyntaxOnly` forbids constructor parameter properties, hence the explicit field.
+- **TODO:** Choose the API file name and a file naming convention. Is `ApiError` character-specific (where should it live)? Does `BASE_URL` belong in `paths.ts` next to route paths?
+
+## 2026-12-20 — File naming convention
+
+- **Did:** Student created `src/features/characters/api/characters-api.ts` for both API functions: `BASE_URL` moved here from `paths.ts`, `ApiError` moved to `src/utils/ApiError.ts`, a private `fetchJson(url, signal)` (network `TypeError` re-thrown with a friendly message and `cause`, other errors re-thrown, `!response.ok` → `ApiError(status)`, returns `unknown`), and `getCharacters(page, search, signal)` (`URLSearchParams`, `name` only when `search` is set, guard failure → `Error`). `getCharacter` not written yet.
+- **Options considered:** See the previous entry (one file vs file per function; naming styles).
+- **Decision & justification:** `characters-api.ts`, one file for both functions; convention: kebab-case for everything except components and classes (PascalCase). Declined by student — chose it but gave no reason. Justification still owed.
+- **Concepts explained:** —
+- **TODO:** `guards.ts` already fits; `ApiError.ts` fits (class). Next: write `getCharacters` / `getCharacter`, MSW setup, tests.
+
+## 2026-12-20 — API layer without user-facing text
+
+- **Did:** Student removed the try/catch that re-wrapped the network `TypeError` with a user message; `fetchJson` now lets `fetch` errors (network, abort) propagate as-is. Added `getCharacter(id, signal)` (`${BASE_URL}/${id}`, `isCharacter` guard). A shape mismatch in either function throws `Error(INVALID_RESPONSE_MESSAGE)` (exported constant). `tsc`, `lint` clean. No API tests / MSW yet.
+- **Options considered:** Where user-facing error text lives: API layer vs the `errorElement` that shows it.
+- **Decision & justification:** API layer carries no user text — "`fetch` passes its own error through, the `errorElement` shows it as a general failure" (consistent with "the caller with context decides").
+- **Concepts explained:** —
+- **TODO:** MSW setup in `vitest.setup.ts`; API tests: success for both functions, 404 (`instanceof ApiError` + `status`), 500, wrong shape, query string (`page`, `name` only when `search` is set).
