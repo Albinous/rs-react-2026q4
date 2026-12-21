@@ -1,11 +1,11 @@
-@use "variables" as *;
+@use 'variables' as *;
 
 .characters__detail {
   position: sticky;
   top: $gap;
 
   article,
-  [role="alert"] {
+  [role='alert'] {
     padding: 16px;
     border-radius: $radius * 1.5;
     background: $card;

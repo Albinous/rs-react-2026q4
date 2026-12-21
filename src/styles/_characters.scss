@@ -1,4 +1,4 @@
-@use "variables" as *;
+@use 'variables' as *;
 
 .characters {
   display: grid;
@@ -47,7 +47,7 @@ search form {
   }
 }
 
-nav[aria-label="Pagination"] {
+nav[aria-label='Pagination'] {
   display: flex;
   gap: 12px;
   align-items: center;
