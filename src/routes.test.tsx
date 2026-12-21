@@ -49,6 +49,14 @@ describe('routing', () => {
     renderAt('/character/1');
     expect(await screen.findByRole('link', { name: 'Characters' })).toHaveClass('active');
   });
+
+  it('links to the RS School React course', async () => {
+    renderAt('/about');
+    expect(await screen.findByRole('link', { name: 'RS School React course' })).toHaveAttribute(
+      'href',
+      'https://rs.school/courses/reactjs',
+    );
+  });
 });
 
 describe('characters list', () => {

@@ -371,3 +371,11 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** Reading `window.location` in a component bypasses the router; `useLocation()` reads the router's location.
 - **TODO:** Optional: "Prev" hidden on page 1, `DetailError` non-404 branch. Justification for `<Link>` / `<Form>` still owed. Next: About page (Feature 6), then E2E scope decision (Feature 9) and deploy.
+
+## 2026-12-22 — About page (Feature 6)
+
+- **Did:** Student filled `AboutPage`: author with a GitHub link, a note that the data comes from the Rick and Morty API, and a link to the RS School React course; added a test that the course link has the right `href`. The nav link to About was already covered. 59/59 tests pass; 100% statements/functions/lines; `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — content page.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** —
+- **TODO:** Optional: whether external links open in a new tab. Next: E2E scope and structure decision (Feature 9), then deploy.
