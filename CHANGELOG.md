@@ -275,3 +275,27 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** —
 - **TODO:** Tests for the visible character link, parser, loader, `ListError` and the empty list. Then the detail loader.
+
+## 2026-12-22 — Parser and list loader tests
+
+- **Did:** Student wrote `parse-list-params.test.ts` (`it.each` over missing, `abc`, `0`, `1.5`, `02`; a valid page; trimmed search) and `characters-loader.test.ts` (success, redirect to `page=1` keeping `search` via the `Location` header, 404 → empty list, 500 re-thrown), calling both as plain functions. 39/39 tests pass, loader and parser at 100%, 95.45% statements overall; `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — implements the unit testing strategy above.
+- **Decision & justification:** Loaders and the parser are tested as plain functions, the UI through RTL (settles the open question in the testing strategy entry; matches the student's data mode reasoning).
+- **Concepts explained:** —
+- **TODO:** RTL tests are still missing: the character link by name and `href`, `ListError` with navigation visible on 500, "Try again", "No characters found". Then the detail loader.
+
+## 2026-12-22 — List UI tests
+
+- **Did:** Student added four RTL tests to `routes.test.tsx`: the character link by name with `href` `/character/1?page=1`, "No characters found" on 404, `ListError` with the navigation still visible on 500, and "Try again" reloading the list (MSW `{ once: true }` for the first failing response). 43/43 tests pass, 100% statements/functions/lines, 98.68% branches; `lint`, `tsc`, `format` clean. The list route is complete except for pagination and search controls.
+- **Options considered:** n/a — implements the unit testing strategy above.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** A link to the current URL re-runs the loaders (confirmed by the "Try again" test).
+- **TODO:** Detail loader, `DetailError`, loading indicator, close control. Decide whether the detail loader re-runs when only `page` or `search` changes (`shouldRevalidate`).
+
+## 2026-12-22 — Detail loader revalidation
+
+- **Did:** Chose whether the detail loader re-runs when only the query changes (no code yet).
+- **Options considered:** Default revalidation vs a `shouldRevalidate` on the detail route. Criteria: what the user sees and how many requests go out, extra code and tests, not breaking a "Try again" to the same URL in `DetailError`. Reading: React Router → Route Object → `shouldRevalidate`.
+- **Decision & justification:** Default behaviour — "pagination and search lead to `/` and close the detail, so changing the query with a detail open only happens when the URL is edited by hand. One extra request is cheaper than `shouldRevalidate` with its tests and the risk of breaking the retry in `DetailError`."
+- **Concepts explained:** —
+- **TODO:** The justification also sets a new UI rule: pagination and search controls navigate to `/` (closing the detail). Next: detail loader + tests, `DetailError`, `CharacterDetail` with a close control, loading indicator.
