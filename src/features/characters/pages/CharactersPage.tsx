@@ -9,9 +9,11 @@ import {
 } from 'react-router';
 import type { charactersLoader } from '../loaders/characters-loader';
 import { CHARACTER_PATH } from '../paths';
+import { SearchForm } from '../components/SearchForm';
+import { Pagination } from '../components/Pagination';
 
 export function CharactersPage() {
-  const { characters } = useLoaderData<typeof charactersLoader>();
+  const { characters, page, pages, search } = useLoaderData<typeof charactersLoader>();
   const location = useLocation();
 
   const navigation = useNavigation();
@@ -22,6 +24,8 @@ export function CharactersPage() {
   return (
     <section>
       <h2>Characters</h2>
+      <SearchForm search={search} />
+
       {characters.length === 0 ? (
         <p>No characters found</p>
       ) : (
@@ -40,6 +44,7 @@ export function CharactersPage() {
           ))}
         </ul>
       )}
+      <Pagination page={page} pages={pages} />
       {isDetailLoading ? <output>Loading character…</output> : <Outlet />}
     </section>
   );

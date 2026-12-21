@@ -1,13 +1,16 @@
-import { Link, useLoaderData, useLocation } from 'react-router';
+import { useLoaderData, useLocation, useNavigate } from 'react-router';
 import type { characterLoader } from '../loaders/character-loader';
 
 export function CharacterDetail() {
   const character = useLoaderData<typeof characterLoader>();
+  const navigate = useNavigate();
   const { search } = useLocation();
 
   return (
     <article aria-label="Character details">
-      <Link to={{ pathname: '/', search }}>Close</Link>
+      <button type="button" onClick={() => navigate({ pathname: '/', search })}>
+        Close
+      </button>{' '}
       <img src={character.image} alt={character.name} width={200} />
       <h3>{character.name}</h3>
       <dl>

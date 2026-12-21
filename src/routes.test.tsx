@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from './routes';
 import { server } from './mocks/server';
 import { delay, http, HttpResponse } from 'msw';
 import { BASE_URL } from './features/characters/api/characters-api';
-import { rick } from './mocks/fixtures';
+import { charactersPage, rick } from './mocks/fixtures';
 
 function renderAt(path: string) {
   const user = userEvent.setup();
@@ -97,7 +97,7 @@ describe('character detail', () => {
 
   it('closes the detail keeping the query', async () => {
     const { router, user } = renderAt('/character/1?page=1');
-    await user.click(await screen.findByRole('link', { name: 'Close' }));
+    await user.click(await screen.findByRole('button', { name: 'Close' }));
     expect(router.state.location.pathname).toBe('/');
     expect(router.state.location.search).toBe('?page=1');
   });
@@ -113,5 +113,46 @@ describe('character detail', () => {
     await user.click(await screen.findByRole('link', { name: 'Rick' }));
     expect(await screen.findByRole('status')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Rick' })).toBeInTheDocument();
+  });
+});
+
+const manyPages = { ...charactersPage, info: { count: 60, pages: 3 } };
+
+describe('pagination', () => {
+  it('goes to the next page keeping search', async () => {
+    server.use(http.get(BASE_URL, () => HttpResponse.json(manyPages)));
+    const { router, user } = renderAt('/?page=1&search=rick');
+    await user.click(await screen.findByRole('link', { name: 'Next' }));
+    expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?page=2&search=rick');
+  });
+
+  it('shows Prev and hides Next on the last page', async () => {
+    server.use(http.get(BASE_URL, () => HttpResponse.json(manyPages)));
+    renderAt('/?page=3');
+    expect(await screen.findByText('Page 3 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Prev' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Next' })).not.toBeInTheDocument();
+  });
+
+  it('hides pagination when there is only one page', async () => {
+    renderAt('/?page=1');
+    await screen.findByRole('link', { name: 'Rick' });
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
+  });
+});
+
+describe('search', () => {
+  it('fills the search field from the URL', async () => {
+    renderAt('/?page=1&search=rick');
+    expect(await screen.findByRole('searchbox', { name: 'Search characters' })).toHaveValue('rick');
+  });
+
+  it('searches, resets the page to 1 and closes the detail', async () => {
+    const { router, user } = renderAt('/character/1?page=2');
+    await user.type(await screen.findByRole('searchbox', { name: 'Search characters' }), 'rick');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?search=rick&page=1'));
+    expect(router.state.location.pathname).toBe('/');
   });
 });

@@ -331,3 +331,43 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** `<output>` has the implicit ARIA role `status`.
 - **TODO:** Assert the list stays visible on "Character not found". `DetailError` non-404 branch ("Could not load character" + "Try again") untested. Next: pagination controls (Feature 3) and search (Feature 5).
+
+## 2026-12-22 — Pagination and search controls
+
+- **Did:** Chose how pagination and search change the URL (no code yet).
+- **Options considered:** Pagination: `<Link>` to `?page=N&search=...` vs `<button>` + `useNavigate()` / `setSearchParams`. Search: `<Form method="get">` vs own state + `onSubmit` + `navigate` / `setSearchParams` vs search-as-you-type. Criteria: resetting `page` to 1 and closing the detail, the input's value after a reload with `?search=rick`, history entries and the back button, where programmatic navigation happens (required by the task), RTL testability. Reading: `docs/router.md` → Hooks (`useSearchParams`, `useNavigate`), React Router `Form` with `method="get"`.
+- **Decision & justification:** `<Link>` for pagination, `<Form method="get">` for search. Declined by student — chose them but gave no reason. Justification still owed.
+- **Concepts explained:** —
+- **TODO:** Where the task's "navigate programmatically" requirement is met. Form details: `action` (close the detail), resetting `page`, the input's initial value and keeping it in sync on back/forward.
+
+## 2026-12-22 — Pagination, search form, programmatic close
+
+- **Did:** Student added `Pagination` (`<nav aria-label="Pagination">`, "Prev" if `page > 1`, "Next" if `page < pages`, links to `/` keeping the other query params, hidden when `pages < 1`) and `SearchForm` (`<search>` + `<Form action="/">`, `name="search"`, `defaultValue` from loader data with `key={search}` so back/forward refreshes the input). Page reset relies on the list loader's redirect (the form only submits `search`). The detail "Close" is now a `<button>` with `useNavigate()` — the programmatic navigation required by the task. `CharactersPage` takes `page`, `pages`, `search` from the loader. State: 52/53 — the character link test fails (`href="/character/1"` instead of `/character/1?page=1`): `useLocation()` was removed but `location.search` is still used, so it now reads the global `window.location`, which TypeScript accepts. `lint`, `tsc`, `format` clean. No tests for pagination or search yet.
+- **Options considered:** n/a — implements the pagination/search decision above.
+- **Decision & justification:** Programmatic navigation goes in the detail's close control (answers the open TODO; no reason recorded).
+- **Concepts explained:** A global `location` exists in the DOM typings, so a removed `useLocation()` doesn't cause a type error. Reading `window.location` bypasses the router.
+- **TODO:** Fix the `location` regression. Tests for pagination (next/prev, no "Prev" on page 1, `search` kept) and search (sets `search` + `page=1`, closes the detail, input prefilled from `?search=rick`). Justification for `<Link>` / `<Form>` still owed.
+
+## 2026-12-22 — Pagination and search tests (4 failing)
+
+- **Did:** Student replaced `location.search` in the list links with `search` from loader data and wrote tests: pagination (next keeps `search`, last page has "Prev" but no "Next", hidden for a single page; `manyPages` fixture with `pages: 3` via `server.use`) and search (input prefilled from `?search=rick`; typing + submit from `?page=2` gives `?search=rick&page=1`). State: 54/58. Failing: (1) link `href` is `/character/1` — the loader's `search` is the search term, not the query string; (2, 3) tests expect "Page N of 3" but the component renders "Page N of 3 pages"; (4) `Pagination` hides only when `pages < 1`, the test expects it hidden for 1 page. `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — tests for the pagination/search decision above.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** —
+- **TODO:** Fix the four failures (decide for each whether the test or the component is right). The test named "hides Prev on the first page…" checks page 3 only. Search test doesn't check that the detail closes.
+
+## 2026-12-22 — Pagination fixed; list link still broken
+
+- **Did:** Student changed `Pagination` to hide when `pages <= 1` and to render "Page N of M" (tests 2–4 now pass). The list link went back to `search: location.search` without `useLocation()`, i.e. the global `window.location`, so the link test still fails. State: 57/58; `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — fixes.
+- **Decision & justification:** Pagination is hidden when there is only one page (student's choice; no reason recorded).
+- **Concepts explained:** —
+- **TODO:** Fix the list link's query string through the router, not `window.location`. Rename the "first page" pagination test or add the `page=1` check. Search test should start on an open detail and check it closes.
+
+## 2026-12-22 — Pagination and search done (Features 3 and 5)
+
+- **Did:** Student restored `useLocation()` in `CharactersPage`, so the list links take the query string from the router. Renamed the pagination test to "shows Prev and hides Next on the last page". The search test now starts on `/character/1?page=2` and checks that the search gives `?search=rick&page=1` on `/` (detail closed). 58/58 tests pass; 100% statements/functions/lines, 97% branches; `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — fixes.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** Reading `window.location` in a component bypasses the router; `useLocation()` reads the router's location.
+- **TODO:** Optional: "Prev" hidden on page 1, `DetailError` non-404 branch. Justification for `<Link>` / `<Form>` still owed. Next: About page (Feature 6), then E2E scope decision (Feature 9) and deploy.
