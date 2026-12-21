@@ -379,3 +379,30 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** —
 - **TODO:** Optional: whether external links open in a new tab. Next: E2E scope and structure decision (Feature 9), then deploy.
+
+## 2026-12-22 — E2E scope and structure
+
+- **Did:** Chose the E2E scope, spec structure and network strategy (no spec code yet). `playwright.config.ts` already builds and previews the app on port 4173; `e2e/example.spec.ts` is the starter smoke test.
+- **Options considered:** Scope: only the required journeys vs extras (About, direct deep link). Structure: page-object helper vs inline selectors. Network: real Rick & Morty API vs `page.route()` mocks. Criteria: what only a browser can verify vs what unit tests already cover; number of specs and repeated actions; stability when the API is slow or down, realism, testing a 500. Reading: Playwright Writing tests, Page Object Models, Mock APIs.
+- **Decision & justification:**
+  - _Scope:_ all journeys from the requirements — "pagination, opening and closing the detail, search with an empty result, 404 — that's everything the requirements name." (Justification added by the student after the choice.)
+  - _Structure:_ inline selectors — "there is one short spec, a page object won't pay off."
+  - _Network:_ mock with `page.route()` — "the tests don't depend on the speed and availability of the Rick & Morty API and always get the same data." (Justification added by the student after the choice.)
+- **Concepts explained:** —
+- **TODO:** Replace the starter smoke test (it looks for the removed "Character catalog" heading). Write the spec.
+
+## 2026-12-22 — E2E spec (Feature 9)
+
+- **Did:** Student removed the starter `e2e/example.spec.ts` and wrote `e2e/characters.spec.ts`: one `page.route()` handler (regex on the API host) that tells the detail request from the list by the path, returns 404 for an unknown id and for `name=zzzz`, and serves two pages (`rick` / `morty`); tests for pagination (`?page=1` after redirect → Next → `page=2`, Morty visible), open/close detail (URL with and without `/character/1`, heading shown/hidden), search with the empty state, and the 404 page for an unknown route. All selectors are role-based, assertions use `toHaveURL` / `toBeVisible`. Built app + preview, headless Chromium: 4/4 pass in ~8 s. `lint`, `format`, `tsc` clean.
+- **Options considered:** n/a — implements the E2E decision above.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** —
+- **TODO:** `e2e/` is not in `tsconfig.json` `include`, so `tsc` doesn't type-check the spec. 404 test doesn't check the link back to the app (a stated requirement). Justifications for E2E scope and `page.route()` still owed. Next: deploy with SPA fallback.
+
+## 2026-12-22 — Deploy target and SPA fallback
+
+- **Did:** Student chose Netlify and added `public/_redirects` with `/*  /index.html  200`; Vite copies it to `dist/` on build (checked). Also added `e2e` to `tsconfig.json` `include` — `tsc` now type-checks the spec and stays clean. `lint`, `format`, build clean. Not deployed yet.
+- **Options considered:** GitHub Pages vs Netlify vs Vercel. Criteria: how SPA fallback to `index.html` is configured (config file vs workaround), base path (`/<repo>/` on GitHub Pages → Vite `base` + router `basename`), auto-deploy after push. Reading: each platform's SPA / redirects docs.
+- **Decision & justification:** Netlify. Declined by student — chose it but gave no reason. Justification still owed.
+- **Concepts explained:** A `200` rewrite serves `index.html` for any path while keeping the URL, so the client router handles deep links and reloads.
+- **TODO:** Connect the repo on Netlify (build command, publish directory, Node version — `package.json` requires Node ≥ 24 and pnpm). Check a deep link and a reload on the live site. Add the live link to the PR description. E2E 404 back-link check still open.
