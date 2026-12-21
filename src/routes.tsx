@@ -7,6 +7,8 @@ import { AboutPage } from './pages/AboutPage';
 import { NotFound } from './pages/NotFound';
 import { SelectCharacterHint } from './features/characters/components/SelectCharacterHint';
 import { CHARACTER_PATH } from './features/characters/paths';
+import { charactersLoader } from './features/characters/loaders/characters-loader';
+import { ListError } from './features/characters/components/ListError';
 
 export const routes: RouteObject[] = [
   {
@@ -16,6 +18,8 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <CharactersPage />,
+        loader: charactersLoader,
+        errorElement: <ListError />,
         children: [
           { index: true, element: <SelectCharacterHint /> },
           {

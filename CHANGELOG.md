@@ -235,3 +235,43 @@
 - **Decision & justification:** n/a — no decision in this step.
 - **Concepts explained:** —
 - **TODO:** Explain `expect(promise).rejects.X` vs `expect(value).X` in own words. Next: `page`/`search` parser + list loader.
+
+## 2026-12-22 — List loader and URL params parser
+
+- **Did:** Student wrote `parseListParams(searchParams)` (`page` is a positive integer or `null`, `search` trimmed) and `charactersLoader` (redirect to `page=1` keeping the path and `search`, `request.signal` passed to `getCharacters`, `ApiError` 404 → empty list with `pages: 0`, other errors re-thrown), connected it in `routes.tsx`, and rendered names in `CharactersPage` via `useLoaderData<typeof charactersLoader>()`. 28/28 existing tests pass; `lint`, `tsc`, `format` clean. Neither new function has its own tests; the loader's `catch` branch (lines 19-22) is not covered. The detail loader is not written yet.
+- **Options considered:** n/a — implements the loader plan and edge-case decisions above.
+- **Decision & justification:** `0`, `-1`, `1.5`, `02` and non-numbers all count as an invalid `page` (student's implementation; no reason recorded).
+- **Concepts explained:** An error without a nearer `errorElement` bubbles up to the root one.
+- **TODO:** Tests for the parser and the loader. Planned `ListError` is missing, so a 500 replaces the whole `Layout`. Show "No characters found" for an empty list. File names `charactersLoader.ts` / `parseListParams.ts` don't follow the agreed kebab-case. Then the detail loader.
+
+## 2026-12-22 — List loader review follow-ups
+
+- **Did:** Student added `ListError` (`useRouteError`, message, "Try again" link) and the "No characters found" state in `CharactersPage`, renamed the loader files towards kebab-case, and narrowed the loader argument to `{ request: Request }`. 28/28 tests pass; `lint`, `tsc`, `format` clean. `ListError` is not connected in `routes.tsx` yet, and the renamed files have a double extension (`characters-loader.ts.ts`, `parse-list-params.ts.ts`).
+- **Options considered:** n/a — implements the review follow-ups above.
+- **Decision & justification:** How to test the redirect: "`redirect` returns a `Response` object; I catch it with `.catch`, check `instanceof Response` and the address in the `Location` header."
+- **Concepts explained:** —
+- **TODO:** Connect `ListError` as the list route's `errorElement`. Fix the double extensions. `<p>` directly inside `<ul>` is invalid HTML. "Try again" links to `/` and drops `page` and `search`. Tests for the parser and the loader.
+
+## 2026-12-22 — List loader follow-ups fixed
+
+- **Did:** Student connected `ListError` as the list route's `errorElement`, made "Try again" link to the current `pathname` + `search`, fixed the double file extensions, and replaced `<p>` in `<ul>` with `<li>`. List items are now links to `/character/:id` that keep the current query string (closes the first half of the URL schema TODO; the close control is still to do). 28/28 tests pass; `lint`, `tsc`, `format` clean. Coverage 92.04% statements: `ListError`, the loader's `catch` branch and the empty list have no tests yet.
+- **Options considered:** n/a — fixes from the previous review.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** `generatePath` builds a URL from a route pattern.
+- **TODO:** Tests for the parser, loader, `ListError` and the empty list. `/character/${id}` in `CharactersPage` repeats the `CHARACTER_PATH` pattern. Then the detail loader.
+
+## 2026-12-22 — Import style and generatePath
+
+- **Did:** Student switched the list links to `generatePath(CHARACTER_PATH, { id })`. At the student's request the assistant removed `.ts` / `.tsx` from the 4 remaining relative imports (`routes.tsx`, `characters-loader.ts`). The character name was lost from the `Link` in `CharactersPage` during the edit, so the list renders empty links.
+- **Options considered:** Relative imports with or without file extensions.
+- **Decision & justification:** Without extensions (student's choice; no reason recorded).
+- **Concepts explained:** —
+- **TODO:** Put the name back into the `Link`. Tests for the parser, loader, `ListError`, the empty list, and the visible character names. Then the detail loader.
+
+## 2026-12-22 — List links restored
+
+- **Did:** Student put the character name back into the `Link` in `CharactersPage`. 28/28 tests pass; `lint`, `tsc`, `format` clean. No new tests yet, so nothing would catch the same regression again.
+- **Options considered:** n/a — fix.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** —
+- **TODO:** Tests for the visible character link, parser, loader, `ListError` and the empty list. Then the detail loader.
