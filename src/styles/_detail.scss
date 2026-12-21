@@ -1,0 +1,68 @@
+@use 'variables' as *;
+
+.characters__detail {
+  position: sticky;
+  top: $gap;
+
+  article,
+  [role='alert'] {
+    padding: 16px;
+    border-radius: $radius * 1.5;
+    background: $card;
+  }
+
+  article {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+
+    img {
+      width: 100%;
+      max-width: 240px;
+      height: auto;
+      border-radius: $radius;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 6px 16px;
+      margin: 0;
+    }
+
+    dt {
+      color: $subtle;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 500;
+    }
+
+    button {
+      justify-self: end;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid $muted;
+      border-radius: $radius;
+      background: transparent;
+      cursor: pointer;
+
+      &:hover {
+        background: $hover;
+      }
+    }
+  }
+
+  output {
+    display: block;
+    padding: 16px;
+    color: $subtle;
+  }
+}

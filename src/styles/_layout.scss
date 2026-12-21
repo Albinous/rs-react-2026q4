@@ -1,0 +1,18 @@
+@use 'variables' as *;
+
+header nav {
+  display: flex;
+  gap: 16px;
+  padding: 12px $gap;
+  background: $dark;
+
+  a {
+    color: $muted;
+    text-decoration: none;
+
+    &.active {
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+}
