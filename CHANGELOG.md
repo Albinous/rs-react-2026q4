@@ -299,3 +299,19 @@
 - **Decision & justification:** Default behaviour — "pagination and search lead to `/` and close the detail, so changing the query with a detail open only happens when the URL is edited by hand. One extra request is cheaper than `shouldRevalidate` with its tests and the risk of breaking the retry in `DetailError`."
 - **Concepts explained:** —
 - **TODO:** The justification also sets a new UI rule: pagination and search controls navigate to `/` (closing the detail). Next: detail loader + tests, `DetailError`, `CharacterDetail` with a close control, loading indicator.
+
+## 2026-12-22 — Detail loader, DetailError, detail view, loading indicator
+
+- **Did:** Student wrote `characterLoader` (`id` must be a positive integer, otherwise `throw data('Character not found', { status: 404 })` without a request; `ApiError` 404 → the same 404; other errors re-thrown; `request.signal` passed to `getCharacter`), `DetailError` (`isRouteErrorResponse` + 404 → "Character not found", otherwise "Could not load character" with "Try again"; "Close" keeps the query), `CharacterDetail` (image, name, `dl` with status/species/gender, "Close" link to `/` keeping the query), and a loading indicator in `CharactersPage`: `navigation.state === 'loading'` and `matchPath(CHARACTER_PATH, navigation.location.pathname)` → `<output>Loading character…</output>` instead of the `Outlet`. Wired loader + `errorElement` in `routes.tsx`. 43/43 existing tests pass; `lint`, `tsc`, `format` clean. No tests for the new code: 92.45% statements, `DetailError` 0%, `character-loader.ts` 60%.
+- **Options considered:** n/a — implements the route tree plan, edge-case and revalidation decisions above.
+- **Decision & justification:** Detail loading is detected by matching the pending path against `CHARACTER_PATH` (simpler than the earlier pathname comparison, since paging and search now close the detail). No reason recorded.
+- **Concepts explained:** —
+- **TODO:** Tests: loader as a plain function (valid id, `abc`, `0`, API 404, 500; prove no request for an invalid id), `DetailError` both branches, detail view, close keeps the query, loading indicator. `ID_PATTERN` duplicates `PAGE_PATTERN`. Heading levels (detail `h2` inside the list's `section` with `h2`).
+
+## 2026-12-22 — Detail review nits
+
+- **Did:** Student moved the shared regex to `src/utils/positive-integer.ts` (`POSITIVE_INTEGER_PATTERN`, used by `parseListParams` and `characterLoader`) and changed the detail and `DetailError` headings to `h3` under the list's `h2`. The duplicated "Close" link was left as is. 43/43 tests pass; `lint`, `tsc`, `format` clean; coverage unchanged (92.38% statements; `DetailError` 0%, `character-loader.ts` 55.55%).
+- **Options considered:** n/a — review nits.
+- **Decision & justification:** Keep the two "Close" links separate (no reason recorded).
+- **Concepts explained:** —
+- **TODO:** Tests for the detail loader, `DetailError`, the detail view, close and the loading indicator.

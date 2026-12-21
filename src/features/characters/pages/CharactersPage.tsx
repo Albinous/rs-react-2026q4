@@ -1,10 +1,23 @@
-import { generatePath, Link, Outlet, useLoaderData, useLocation } from 'react-router';
+import {
+  generatePath,
+  Link,
+  matchPath,
+  Outlet,
+  useLoaderData,
+  useLocation,
+  useNavigation,
+} from 'react-router';
 import type { charactersLoader } from '../loaders/characters-loader';
 import { CHARACTER_PATH } from '../paths';
 
 export function CharactersPage() {
   const { characters } = useLoaderData<typeof charactersLoader>();
   const location = useLocation();
+
+  const navigation = useNavigation();
+  const isDetailLoading =
+    navigation.state === 'loading' &&
+    matchPath(CHARACTER_PATH, navigation.location.pathname) !== null;
 
   return (
     <section>
@@ -27,7 +40,7 @@ export function CharactersPage() {
           ))}
         </ul>
       )}
-      <Outlet />
+      {isDetailLoading ? <output>Loading character…</output> : <Outlet />}
     </section>
   );
 }

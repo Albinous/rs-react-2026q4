@@ -9,6 +9,8 @@ import { SelectCharacterHint } from './features/characters/components/SelectChar
 import { CHARACTER_PATH } from './features/characters/paths';
 import { charactersLoader } from './features/characters/loaders/characters-loader';
 import { ListError } from './features/characters/components/ListError';
+import { characterLoader } from './features/characters/loaders/character-loader';
+import { DetailError } from './features/characters/components/DetailError';
 
 export const routes: RouteObject[] = [
   {
@@ -25,6 +27,8 @@ export const routes: RouteObject[] = [
           {
             path: CHARACTER_PATH,
             element: <CharacterDetail />,
+            loader: characterLoader,
+            errorElement: <DetailError />,
           },
         ],
       },

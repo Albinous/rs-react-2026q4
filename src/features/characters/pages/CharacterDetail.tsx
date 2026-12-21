@@ -1,3 +1,23 @@
+import { Link, useLoaderData, useLocation } from 'react-router';
+import type { characterLoader } from '../loaders/character-loader';
+
 export function CharacterDetail() {
-  return <p>Character details</p>;
+  const character = useLoaderData<typeof characterLoader>();
+  const { search } = useLocation();
+
+  return (
+    <article aria-label="Character details">
+      <Link to={{ pathname: '/', search }}>Close</Link>
+      <img src={character.image} alt={character.name} width={200} />
+      <h3>{character.name}</h3>
+      <dl>
+        <dt>Status</dt>
+        <dd>{character.status}</dd>
+        <dt>Species</dt>
+        <dd>{character.species}</dd>
+        <dt>Gender</dt>
+        <dd>{character.gender}</dd>
+      </dl>
+    </article>
+  );
 }
