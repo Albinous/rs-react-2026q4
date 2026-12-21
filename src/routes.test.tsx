@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from './routes';
 import { server } from './mocks/server';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { BASE_URL } from './features/characters/api/characters-api';
+import { rick } from './mocks/fixtures';
 
 function renderAt(path: string) {
   const user = userEvent.setup();
@@ -79,5 +80,38 @@ describe('characters list', () => {
     const { user } = renderAt('/?page=1');
     await user.click(await screen.findByRole('link', { name: 'Try again' }));
     expect(await screen.findByRole('link', { name: 'Rick' })).toBeInTheDocument();
+  });
+});
+
+describe('character detail', () => {
+  it('shows the character next to the list', async () => {
+    renderAt('/character/1?page=1');
+    expect(await screen.findByRole('heading', { name: 'Rick' })).toBeInTheDocument();
+    expect(screen.getByText('Alive')).toBeInTheDocument();
+  });
+
+  it('shows not found for an invalid id', async () => {
+    renderAt('/character/abc?page=1');
+    expect(await screen.findByRole('heading', { name: 'Character not found' })).toBeInTheDocument();
+  });
+
+  it('closes the detail keeping the query', async () => {
+    const { router, user } = renderAt('/character/1?page=1');
+    await user.click(await screen.findByRole('link', { name: 'Close' }));
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toBe('?page=1');
+  });
+
+  it('shows a loading indicator while the detail loads', async () => {
+    server.use(
+      http.get(`${BASE_URL}/:id`, async () => {
+        await delay(100);
+        return HttpResponse.json(rick);
+      }),
+    );
+    const { user } = renderAt('/?page=1');
+    await user.click(await screen.findByRole('link', { name: 'Rick' }));
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Rick' })).toBeInTheDocument();
   });
 });

@@ -315,3 +315,19 @@
 - **Decision & justification:** Keep the two "Close" links separate (no reason recorded).
 - **Concepts explained:** —
 - **TODO:** Tests for the detail loader, `DetailError`, the detail view, close and the loading indicator.
+
+## 2026-12-22 — Detail loader tests
+
+- **Did:** Student wrote `character-loader.test.ts` with a `load(id)` helper: success → `rick`, `abc` → 404, API 404 → 404, API 500 re-thrown as `ApiError` with `status: 500`. The 404s are asserted with `toMatchObject({ init: { status: 404 } })`. 47/47 tests pass, `character-loader.ts` 100% statements, 96.19% overall; `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — implements the unit testing strategy above.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** Correction: called as a plain function, the loader throws the raw `data()` result (`{ data, init }`). The router turns it into an error response only when it runs the loader, so `isRouteErrorResponse` does not apply in a plain-function test. The coach's earlier hint was wrong.
+- **TODO:** `id = '0'` case; prove no request is made for an invalid id; missing `params.id` branch (line 9). Then RTL tests for the detail view, `DetailError`, close and the loading indicator.
+
+## 2026-12-22 — Detail tests: Feature 4 covered
+
+- **Did:** Student extended `character-loader.test.ts`: `it.each(['abc', '0'])` with a handler that records whether the API was called (`requested === false` proves no request) and a missing-`id` test. Added RTL tests to `routes.test.tsx`: detail shows name and status next to the list, `/character/abc` shows "Character not found", "Close" goes to `/` keeping `?page=1`, and the loading indicator (`role="status"` from `<output>`) appears before the detail when the handler is slowed with MSW `delay(100)`. 53/53 tests pass; 100% statements/functions/lines, 96.8% branches; `lint`, `tsc`, `format` clean.
+- **Options considered:** n/a — implements the unit testing strategy above.
+- **Decision & justification:** n/a — no decision in this step.
+- **Concepts explained:** `<output>` has the implicit ARIA role `status`.
+- **TODO:** Assert the list stays visible on "Character not found". `DetailError` non-404 branch ("Could not load character" + "Try again") untested. Next: pagination controls (Feature 3) and search (Feature 5).
