@@ -18,11 +18,19 @@ export function Pagination({ page, pages }: PaginationProps) {
 
   return (
     <nav aria-label="Pagination">
-      {page > 1 && <Link to={pageLink(page - 1)}>Prev</Link>}
+      {page > 1 && (
+        <Link to={pageLink(page - 1)} aria-label="Prev">
+          ←
+        </Link>
+      )}
       <span>
         Page {page} of {pages}
       </span>
-      {page < pages && <Link to={pageLink(page + 1)}>Next</Link>}
+      {page < pages && (
+        <Link to={pageLink(page + 1)} aria-label="Next">
+          →
+        </Link>
+      )}
     </nav>
   );
 }

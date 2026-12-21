@@ -22,30 +22,34 @@ export function CharactersPage() {
     matchPath(CHARACTER_PATH, navigation.location.pathname) !== null;
 
   return (
-    <section>
-      <h2>Characters</h2>
-      <SearchForm search={search} />
+    <section className="characters">
+      <div className="characters__list">
+        <h2>Characters</h2>
+        <SearchForm search={search} />
 
-      {characters.length === 0 ? (
-        <p>No characters found</p>
-      ) : (
-        <ul>
-          {characters.map((character) => (
-            <li key={character.id}>
-              <Link
-                to={{
-                  pathname: generatePath(CHARACTER_PATH, { id: String(character.id) }),
-                  search: location.search,
-                }}
-              >
-                {character.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Pagination page={page} pages={pages} />
-      {isDetailLoading ? <output>Loading character…</output> : <Outlet />}
+        {characters.length === 0 ? (
+          <p>No characters found</p>
+        ) : (
+          <ul>
+            {characters.map((character) => (
+              <li key={character.id}>
+                <Link
+                  to={{
+                    pathname: generatePath(CHARACTER_PATH, { id: String(character.id) }),
+                    search: location.search,
+                  }}
+                >
+                  {character.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Pagination page={page} pages={pages} />
+      </div>
+      <div className="characters__detail">
+        {isDetailLoading ? <output>Loading character…</output> : <Outlet />}
+      </div>
     </section>
   );
 }

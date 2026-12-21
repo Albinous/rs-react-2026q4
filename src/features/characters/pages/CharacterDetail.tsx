@@ -8,9 +8,9 @@ export function CharacterDetail() {
 
   return (
     <article aria-label="Character details">
-      <button type="button" onClick={() => navigate({ pathname: '/', search })}>
-        Close
-      </button>{' '}
+      <button type="button" aria-label="Close" onClick={() => navigate({ pathname: '/', search })}>
+        ✕
+      </button>
       <img src={character.image} alt={character.name} width={200} />
       <h3>{character.name}</h3>
       <dl>
