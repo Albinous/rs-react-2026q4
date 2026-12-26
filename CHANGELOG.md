@@ -87,3 +87,19 @@
 - **Decision & justification:** `selectIsInCart` returns a boolean — "the card shows only «Add» / «In cart», so it needs a flag; it re-renders only when the flag flips, and +1 in the cart doesn't touch it." The reducer is mounted via `[cartSlice.reducerPath]: cartReducer`, because slice selectors read `state.cart` and a different key would make them throw a TypeError. The total is formatted at display time.
 - **Concepts explained:** Student explained back that Immer makes in-reducer "mutation" safe. Expanded: the reducer receives a draft (Proxy). Immer records the changes and produces a new immutable state with structural sharing (untouched items keep their references). A reducer either mutates the draft or returns a new value, never both. Assigning `state.items = …` is a draft change, equivalent to returning `{ ...state, items }`.
 - **TODO:** `cartSlice` isn't exported yet (needed for `reducerPath`). Next: `configureStore`, `<Provider>`, typed hooks.
+
+## 2026-12-27 — Store wiring
+
+- **Did:** Student wrote `src/app/store.ts` (`combineReducers` with `[cartSlice.reducerPath]`, a `makeStore(preloadedState?)` factory plus the app `store` singleton, inferred `RootState` / `AppStore` / `AppDispatch`) and `src/app/hooks.ts` (`useDispatch.withTypes` / `useSelector.withTypes`). Wrapped `<App />` in `<Provider>` in `main.tsx` and exported `cartSlice`. AI reviewed: `tsc`, `oxlint`, `oxfmt`, `vitest` all green.
+- **Options considered:** A single exported store vs a store factory (criterion: a clean cart per test). Typed hooks vs plain hooks.
+- **Decision & justification:** Typed hooks — "so I don't write `(state: RootState) =>` in every component; `useAppSelector` already knows it." Store built through a `makeStore` factory — reason not yet stated.
+- **Concepts explained:** Inferring types from the store (`ReturnType`) instead of writing them by hand. `preloadedState` as the entry point for rehydration.
+- **TODO:** One-line reason for `makeStore`. Next decision: cart persistence approach.
+
+## 2026-12-27 — makeStore rationale
+
+- **Did:** Recorded the reason for the store factory.
+- **Options considered:** A single exported store vs a `makeStore` factory.
+- **Decision & justification:** `makeStore` — "each test creates a new clean store (`makeStore()`) so tests don't affect each other."
+- **Concepts explained:** —
+- **TODO:** Cart persistence approach (options a–d presented, awaiting the student's choice).
