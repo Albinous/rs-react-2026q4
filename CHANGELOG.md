@@ -103,3 +103,37 @@
 - **Decision & justification:** `makeStore` — "each test creates a new clean store (`makeStore()`) so tests don't affect each other."
 - **Concepts explained:** —
 - **TODO:** Cart persistence approach (options a–d presented, awaiting the student's choice).
+
+## 2026-12-27 — Cart persistence approach
+
+- **Did:** Chose how the cart persists to `localStorage`. No code yet.
+- **Options considered:** (a) `store.subscribe` + `preloadedState`; (b) `createListenerMiddleware`; (c) a custom React hook with `useEffect`; (d) a library (redux-persist). Criteria: where the sync logic lives, rehydration before vs after the first render, write frequency, handling of corrupt or old-shape data, testability. Reading: `docs/state-management.md` → Redux Toolkit.
+- **Decision & justification:** Declined by student — chose (a) `store.subscribe` + `preloadedState` but gave no reason. Justification still owed.
+- **Concepts explained:** —
+- **TODO:** One-line reason for (a). Implement load/save with validation and write only when the cart changes.
+
+## 2026-12-27 — Cart persistence: justification given
+
+- **Did:** Student gave the reason for persistence option (a), resolving the owed justification.
+- **Options considered:** See "Cart persistence approach" above.
+- **Decision & justification:** (a) `store.subscribe` + `preloadedState` — "the cart is there from the first render, the saving lives next to the store rather than in components, minimal code."
+- **Concepts explained:** —
+- **TODO:** Implement load (keep `makeStore()` clean for tests, handle corrupt JSON, validate shape from `unknown` without `any`) and save (only when `state.cart` changes; handle `setItem` errors) as separate testable functions.
+
+## 2026-12-27 — Persistence design details
+
+- **Did:** Planned the load/save details. No code yet.
+- **Options considered:** Read `localStorage` inside `makeStore` vs at the app-store creation line. What to store and under which key. How to detect a cart change in `subscribe`. Validating loaded data. `setItem` errors.
+- **Decision & justification:** Read at the app-store line (`store = makeStore(...)`), so `makeStore()` in tests stays clean. Store only the cart, under the key `cart`. Validate the loaded data with a type guard. In `subscribe`, compare `items === previousItems` and skip the write when the cart didn't change — "subscribe runs after every dispatch." Wrap `setItem` in `try/catch`.
+- **Concepts explained:** Why reference comparison works here: Immer copies every object on the path to a change, so any cart change yields a new `items` array, and other actions leave it untouched.
+- **TODO:** Implement; the subscription also belongs only to the app store, not inside `makeStore`.
+
+## 2026-12-27 — Cart persistence implemented (review)
+
+- **Did:** Student wrote `src/features/cart/cart-storage.ts`: `isCartItem` type guard (`unknown` → `CartItem`, integer `quantity ≥ 1`), `loadCartItems` (try/catch, returns `undefined` on missing, corrupt or invalid data), `saveCartItems` (try/catch), and `persistCart(store)` (subscribe + `items === previousItems`). Wired into `store.ts` only for the app store; `makeStore()` stays clean. AI reviewed: `tsc`, `oxfmt`, tests green; `oxlint` has 1 warning (`no-array-callback-reference` at `cart-storage.ts:28`).
+- **Options considered:** Review points: the lint warning and what `every` passes to its callback; the storage key (`mini-shop-cart` vs the planned `cart`); `{ cart: … }` hard-coded vs `cartSlice.reducerPath`; a type-only circular import between `store.ts` and `cart-storage.ts`.
+- **Decision & justification:** Storage key changed to `mini-shop-cart` — reason not yet stated.
+- **Concepts explained:** `Array.prototype.every` calls its callback with `(value, index, array)`; the lint rule guards against functions that accept extra parameters. A type-only import is erased at compile time, so there's no runtime cycle.
+- **TODO:** Fix the lint warning while keeping type narrowing. Reason for the key name. Unit tests for load/save/guard.
+
+> **2026-12-27 — Note:** commit `6b4fded` removed the `AI-COACH-RULES` comment block from `src/main.tsx`. The working tree has it again (`pnpm verify:harness` passes), but the restored block is not committed yet.
