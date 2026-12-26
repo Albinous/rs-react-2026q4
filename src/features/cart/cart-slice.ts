@@ -31,7 +31,8 @@ export const cartSlice = createSlice({
       if (item && item.quantity > 1) item.quantity -= 1;
     },
     removeFromCart(state, action: PayloadAction<number>) {
-      state.items = state.items.filter((cartItem) => cartItem.id !== action.payload);
+      const index = state.items.findIndex((item) => item.id === action.payload);
+      if (index !== -1) state.items.splice(index, 1);
     },
   },
   selectors: {

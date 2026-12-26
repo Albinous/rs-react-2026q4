@@ -137,3 +137,51 @@
 - **TODO:** Fix the lint warning while keeping type narrowing. Reason for the key name. Unit tests for load/save/guard.
 
 > **2026-12-27 — Note:** commit `6b4fded` removed the `AI-COACH-RULES` comment block from `src/main.tsx`. The working tree has it again (`pnpm verify:harness` passes), but the restored block is not committed yet.
+
+## 2026-12-27 — Persistence review fixes
+
+- **Did:** Student fixed the lint warning (`parsed.every((cartItem) => isCartItem(cartItem))`). Narrowing to `CartItem[]` still holds via TS's inferred type predicate. The preloaded state now uses `[cartSlice.reducerPath]` instead of a hard-coded `cart`. `tsc` and `oxlint` are clean.
+- **Options considered:** —
+- **Decision & justification:** Storage key `mini-shop-cart` — "for uniqueness."
+- **Concepts explained:** Student explained back the type-only circular import: `import type` is erased in JS, so `cart-storage` doesn't import `store` at runtime and the cycle exists only for TypeScript. With a value import, one of the modules could be `undefined` during loading.
+- **TODO:** Unit tests for load/save/guard (now or in a test step). Products data source: hook vs router loader.
+
+## 2026-12-27 — Cart slice unit tests (review)
+
+- **Did:** Student chose to write tests now. Wrote `src/features/cart/cart-slice.test.ts`: reducers (add with only cart fields, no duplicate, increment/decrement, floor at 1, remove, `it.each` for an unknown id) and selectors (count, total with `toBeCloseTo`, `selectIsInCart`). AI review: 9/10 pass; the "adds a product…" test fails because it compares `state.items` (an array) with a single object. Lint, format and types are clean. The `main.tsx` comment block was restored in commit `c371f4b`; the harness check passes.
+- **Options considered:** Review points: the failing assertion; `toEqual(state)` vs `toBe(state)` for no-op actions (Immer returns the same reference when nothing changes); `root()` hard-codes `cart` vs `reducerPath`; `cart-storage` still untested.
+- **Decision & justification:** Tests now rather than later (shown by doing it).
+- **Concepts explained:** —
+- **TODO:** Fix the failing test. Tests for `cart-storage`. Products: hook vs loader decision.
+
+## 2026-12-27 — toBe vs toEqual
+
+- **Did:** Discussed the assertion for no-op actions (`cart-slice.test.ts:56`).
+- **Options considered:** `toEqual(state)` (deep equality) vs `toBe(state)` (`Object.is` / reference).
+- **Decision & justification:** Student: Immer returns the same object, "so `toEqual`." That conclusion doesn't follow from the reason; the gap was re-explained and student will re-check.
+- **Concepts explained:** `toBe` compares references, so it passes only for the same object. `toEqual` compares contents, so it passes for a copy too. If a reducer wrongly returned a copy on a no-op, `toEqual` would still pass while `persistCart`'s `items === previousItems` would trigger needless writes. Only `toBe` proves "nothing changed."
+- **TODO:** Student restates in their own words which matcher proves the same reference.
+
+## 2026-12-27 — toBe exposes a real no-op bug in removeFromCart
+
+- **Did:** Student fixed the array assertion (line 31) and switched the no-op test to `toBe(state)`. Result: `incrementQuantity(99)` and `decrementQuantity(99)` pass, but `removeFromCart(99)` fails. `filter` always returns a new array, and assigning it to `state.items` gives a new state reference even though nothing was removed.
+- **Options considered:** —
+- **Decision & justification:** Student restated: "`toBe`, because it checks the same reference."
+- **Concepts explained:** A strict test found a real bug that `toEqual` hid. In the app, `removeFromCart` with an unknown id would trigger `persistCart`'s write and re-render `items` subscribers.
+- **TODO:** Student fixes `removeFromCart` so a no-op keeps the same reference. Tests for `cart-storage`.
+
+## 2026-12-27 — removeFromCart no-op fixed
+
+- **Did:** Student rewrote `removeFromCart` with `findIndex` + `splice` guarded by `index !== -1`, so an unknown id leaves the draft untouched and Immer returns the same reference. All 10 cart-slice tests pass. Lint, types and format are clean.
+- **Options considered:** Fix the no-op case: guard before `filter`, or `findIndex` + `splice` on the draft.
+- **Decision & justification:** `findIndex` + `splice` — reason not yet stated.
+- **Concepts explained:** `splice` is a mutation, but it's safe on an Immer draft.
+- **TODO:** Tests for `cart-storage`. Products: hook vs loader.
+
+## 2026-12-27 — splice on a draft (explain-back)
+
+- **Did:** Student explained why `splice` is safe in the reducer.
+- **Options considered:** —
+- **Decision & justification:** Student: "`splice` inside a reducer 'mutates' the draft, and Immer safely turns it into a new array, but only when something was actually removed." Why `splice` over guard + `filter`: Declined — justification owed.
+- **Concepts explained:** Added: without Immer, `splice` would mutate the previous state object itself. The old and new references would stay equal, so `useSelector` / `persistCart` couldn't detect the change and the UI wouldn't update.
+- **TODO:** Tests for `cart-storage`. Products: hook vs loader.
