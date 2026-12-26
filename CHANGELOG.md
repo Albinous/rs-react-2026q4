@@ -1,1 +1,89 @@
 # Decision log — Mini-shop (Task 3)
+
+## 2026-12-25 — Plan: components, data, API
+
+- **Did:** Student sketched the component tree and data ownership before any code.
+- **Options considered:** Data source — FakeStore API vs local `products.json`. Criteria: what is server data vs client state vs derived values.
+- **Decision & justification:** Layout → Header (NavLink «Products» / «Cart», CartSummary with count and total visible on every page, ThemeToggle) + Outlet → ProductsPage (ProductList → ProductCard with «Add to cart») and CartPage (CartItem with + / − / remove, and the total). Products come from the server. The cart stores which product and how many; total sum and total count are computed "so I don't forget to update them when storing". FakeStore API "for practice".
+- **Concepts explained:** server data vs client state vs derived state.
+- **TODO:** Router choice (the plan uses NavLink/Outlet) needs an explicit decision. Store shape is next.
+
+## 2026-12-25 — State library
+
+- **Did:** Chose the state library. No code yet.
+- **Options considered:** Redux Toolkit vs Zustand. Criteria: structure vs boilerplate, selective subscriptions, immutability model, persistence/devtools tooling, resetting the store in tests, and the pairing with Task 4 (RTK Query / TanStack Query). Reading: `docs/state-management.md` → Theory, Questions to weigh.
+- **Decision & justification:** Redux Toolkit — "more common in job listings and existing projects; strict structure (slices, actions, selectors) makes data flow predictable. Cost: more boilerplate, and I'll set up localStorage myself."
+- **Concepts explained:** —
+- **TODO:** Store shape / slices; persistence approach.
+
+## 2026-12-25 — Router
+
+- **Did:** Chose the router. No code yet.
+- **Options considered:** React Router vs TanStack Router vs no router. Criteria: what "persists across navigation" (Feature 4) actually requires, setup cost vs prior experience, fit with the rest of the stack. Reading: `docs/router.md`.
+- **Decision & justification:** React Router — "I used it in the previous project."
+- **Concepts explained:** —
+- **TODO:** —
+
+## 2026-12-25 — Store shape (cart)
+
+- **Did:** Designed the cart item shape and where products live. No code yet.
+- **Options considered:** Cart item as (a) `id` + `quantity` vs (b) a copy of the product fields + `quantity`. Cart as `CartItem[]` vs `Record<id, CartItem>`. Products in a Redux slice vs component state. Criteria: what CartPage shows after a reload before products load, what happens when the server price changes, how often you look up by id, and the Task 4 server-data layer. Reading: `docs/state-management.md` → Redux Toolkit (`createSlice`, selectors).
+- **Decision & justification:** (b) a copy of the product fields + quantity — "after a reload the cart still renders even if products haven't loaded yet; if the price changes, the cart keeps the old price, like real shops." Cart stored as an array — "easier to render, store and iterate." Products not in Redux, but in a hook or a router loader.
+- **Concepts explained:** —
+- **TODO:** Hook vs loader for products is still open. Next: list the cart actions and selectors; decide Context vs store for theme and cart.
+
+## 2026-12-25 — Cart slice contract (draft)
+
+- **Did:** Installed `@reduxjs/toolkit`, `react-redux`, `react-router` (installed by the student). Drafted the cart behavior. No slice code yet.
+- **Options considered:** Which product fields to copy into the cart item. Edge cases: «Add to cart» for an item already in the cart; «−» when quantity is 1. Which selector ProductCard subscribes to. Reading: `docs/state-management.md` → Redux Toolkit.
+- **Decision & justification:** Cart item copies `id`, `title`, `price`, `description`, `category`, `image`. Item already in the cart → the card shows "added" text or a disabled button; quantity only changes on the cart page. «−» is disabled at quantity 1; removing an item uses a separate «Remove» button. ProductCard subscribes to the quantity of its own product in the store. Justification for the edge-case UX not yet given.
+- **Concepts explained:** —
+- **TODO:** `quantity` is missing from the `CartItem` type. List the action names. Explain back when `useSelector` re-renders.
+
+## 2026-12-26 — Cart item type finalized; useSelector re-renders
+
+- **Did:** Finalized the `CartItem` fields. No code yet.
+- **Options considered:** Which product fields the cart actually displays vs which only end up in `localStorage`.
+- **Decision & justification:** `CartItem` = `id`, `title`, `price`, `category`, `image`, `quantity: number`. Added `quantity`, which was missing. Removed `description` because the cart doesn't display it. Edge-case UX (card shows "added"; «−» disabled at 1): Declined — justification owed.
+- **Concepts explained:** Student explained back: `useSelector` re-renders only when the new selected value differs from the previous one. Clarified: the comparison is strict reference equality (`===`). A selector returning a primitive (a number) is safe. A selector that builds a new array/object on every call (`.map`/`.filter`) re-renders every time, even if the content is the same. Fixes: select primitives, or use memoized selectors (`createSelector`).
+- **TODO:** Action list (names + payloads). How ProductCard's selector receives `id`.
+
+## 2026-12-26 — Cart actions
+
+- **Did:** Defined the cart slice actions. No code yet.
+- **Options considered:** Action names and payloads; whether «add» takes the whole product or only an id (where `title`/`price` for the copy come from).
+- **Decision & justification:** `addToCart(product)`, `increment(id)`, `decrement(id)`, `removeFromCart(id)`. The total-sum selector returns a number, so it's safe with `===`. Edge-case UX justification (now given, resolving the owed one): "the card is for choosing a product, the cart is for managing quantity: each action has one place, no duplicate buttons."
+- **Concepts explained:** —
+- **TODO:** How ProductCard's selector receives `id`. Whether reducers guard invariants themselves (decrement at 1, add when already present) or rely on the UI.
+
+## 2026-12-26 — addToCart payload; invariants in reducers
+
+- **Did:** Settled the `addToCart` payload type and where invariants are enforced. No code yet.
+- **Options considered:** Converting `Product` → `CartItem` (where, and the payload type). Guarding invariants (decrement at 1, add when already present) in reducers vs relying on the UI. How a selector receives `id`.
+- **Decision & justification:** Payload = `Pick<Product, 'id' | 'title' | 'price' | 'image'>`. Reducers guard the invariants themselves — justification not yet given. ProductCard passes `product.id` to the selector.
+- **Concepts explained:** Selectors with an argument: `(state, id) => …`, called inside `useSelector` via a closure.
+- **TODO:** `category` is in `CartItem` but not in the `Pick`, so resolve the mismatch. One-line reason for guarding in reducers.
+
+## 2026-12-26 — Cart contract closed
+
+- **Did:** Resolved the open points of the cart slice contract. No code yet.
+- **Options considered:** Keep `category` in `CartItem` vs add it to the `Pick` (criterion: shown in the cart?). Why reducers guard invariants.
+- **Decision & justification:** `category` removed — "not shown in the cart." Final `CartItem` = `id`, `title`, `price`, `image`, `quantity`. Reducers guard invariants because actions can be dispatched outside the UI — "from tests, DevTools."
+- **Concepts explained:** —
+- **TODO:** Student writes the cart slice (state, 4 reducers, selectors). Open: what the per-product quantity selector returns when the item isn't in the cart.
+
+## 2026-12-27 — Cart slice written (review)
+
+- **Did:** Student wrote `src/features/cart/cart-slice.ts` (`CartProduct` = `Pick<Product, 'id'|'title'|'image'|'price'>`, `CartItem`, 4 reducers with guards, selectors via the slice's `selectors` field) and `src/features/products/types.ts`. AI reviewed it: `tsc` and `oxlint` are clean.
+- **Options considered:** Review points: per-product selector shape (quantity vs boolean); the slice `selectors` field and the root-state key; floating-point totals; why `item.quantity += 1` is allowed in a reducer.
+- **Decision & justification:** Actions renamed `incrementQuantity` / `decrementQuantity`. Implemented `selectIsInCart(id): boolean` instead of the planned per-product quantity selector — reason not yet given.
+- **Concepts explained:** Slice `selectors` are bound to `state[slice.name]`, so the reducer must be mounted under the `cart` key. Destructuring the payload strips extra fields at runtime too.
+- **TODO:** Reason for the `selectIsInCart` change. Explain back Immer. Decide where to round/format the total. Next: `configureStore` + `<Provider>` + typed hooks.
+
+## 2026-12-27 — Slice review answers
+
+- **Did:** Closed the open points of the slice review.
+- **Options considered:** Per-product selector shape; mounting key in the root reducer; where to format money; Immer.
+- **Decision & justification:** `selectIsInCart` returns a boolean — "the card shows only «Add» / «In cart», so it needs a flag; it re-renders only when the flag flips, and +1 in the cart doesn't touch it." The reducer is mounted via `[cartSlice.reducerPath]: cartReducer`, because slice selectors read `state.cart` and a different key would make them throw a TypeError. The total is formatted at display time.
+- **Concepts explained:** Student explained back that Immer makes in-reducer "mutation" safe. Expanded: the reducer receives a draft (Proxy). Immer records the changes and produces a new immutable state with structural sharing (untouched items keep their references). A reducer either mutates the draft or returns a new value, never both. Assigning `state.items = …` is a draft change, equivalent to returning `{ ...state, items }`.
+- **TODO:** `cartSlice` isn't exported yet (needed for `reducerPath`). Next: `configureStore`, `<Provider>`, typed hooks.
