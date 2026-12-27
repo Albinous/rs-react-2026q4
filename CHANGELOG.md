@@ -185,3 +185,27 @@
 - **Decision & justification:** Student: "`splice` inside a reducer 'mutates' the draft, and Immer safely turns it into a new array, but only when something was actually removed." Why `splice` over guard + `filter`: Declined — justification owed.
 - **Concepts explained:** Added: without Immer, `splice` would mutate the previous state object itself. The old and new references would stay equal, so `useSelector` / `persistCart` couldn't detect the change and the UI wouldn't update.
 - **TODO:** Tests for `cart-storage`. Products: hook vs loader.
+
+## 2026-12-28 — cart-storage tests (review)
+
+- **Did:** Student wrote `src/features/cart/cart-storage.test.ts`: `localStorage.clear()` in `beforeEach`, nothing saved → `undefined`, save/load round-trip, `it.each` over invalid data (non-JSON, object instead of array, wrong field type, `quantity: 0`). 16/16 tests pass; lint/types/format clean. Cart folder coverage: 82% statements. `cart-storage.ts` at 61.9%: `persistCart` (lines 45–50) is uncovered.
+- **Options considered:** Review points: test `persistCart` via `makeStore()` + dispatch; check "no write" when the cart didn't change; `setItem` throwing; `selectCartItems` untested.
+- **Decision & justification:** —
+- **Concepts explained:** Spying on `Storage.prototype.setItem` with `vi.spyOn` to count calls or force a throw, plus restoring mocks between tests.
+- **TODO:** Tests for `persistCart` and the `setItem` error path. Products: hook vs loader.
+
+## 2026-12-28 — persistCart tests (review)
+
+- **Did:** Student added `persistCart` tests: saves on change (`makeStore()` + dispatch + `loadCartItems`), no write on a no-op (`vi.spyOn(Storage.prototype, 'setItem')` + `not.toHaveBeenCalled`), `saveCartItems` doesn't throw when `setItem` throws. `vi.restoreAllMocks` runs in `afterEach`. Tests pass; lint/types/format clean. Cart folder: 94% statements. But the earlier `loadCartItems` tests (nothing saved, round-trip, `it.each` invalid data) were removed when the file was rewritten, so `cart-storage.ts:32` (the `catch` for corrupt JSON) is uncovered again. `selectCartItems` (`cart-slice.ts:39`) is still untested.
+- **Options considered:** Review points: the lost tests; module side effects of importing `app/store` in tests (the singleton reads `localStorage` and subscribes at import).
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Restore the `loadCartItems` tests. Test `selectCartItems`. Products: hook vs loader.
+
+## 2026-12-28 — cart-storage tests restored
+
+- **Did:** Student restored the `loadCartItems` / `saveCartItems` tests next to `persistCart`, with shared top-level `beforeEach` (clear storage) and `afterEach` (restore mocks). Tests pass; lint/types/format clean. Cart folder: 96% statements, 97% lines. Remaining gaps: `selectCartItems` (`cart-slice.ts:39`) and the `typeof value !== 'object' || value === null` branch in `isCartItem` (`cart-storage.ts:7`, e.g. `[null]`).
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Optional: `selectCartItems` test, a `[null]` case. Unanswered: side effects of importing `app/store` in tests. Next: products hook vs loader.
