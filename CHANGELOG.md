@@ -209,3 +209,35 @@
 - **Decision & justification:** —
 - **Concepts explained:** —
 - **TODO:** Optional: `selectCartItems` test, a `[null]` case. Unanswered: side effects of importing `app/store` in tests. Next: products hook vs loader.
+
+## 2026-12-28 — Products data source
+
+- **Did:** Chose how ProductsPage gets products. No code yet.
+- **Options considered:** (a) a custom hook (`useEffect` + `fetch` + loading/error state) vs (b) a React Router `loader` + `useLoaderData`. Criteria: when loading starts, where loading/error surface, testability, the Task 4 migration (RTK Query), which router mode a loader requires. Reading: `docs/router.md`.
+- **Decision & justification:** (b) a `loader` in data mode (`createBrowserRouter`) — "loading starts before render, errors go to `errorElement`, the loader is tested as a function with MSW — all things I already did in Task 2. Downside: in Task 4 the loader gets replaced by RTK Query, and a hook would be easier to replace; I accept that for speed now."
+- **Concepts explained:** —
+- **TODO:** Install MSW if needed. Set up `createBrowserRouter` with the Layout (Header + CartSummary + Outlet), the products route with loader + `errorElement`, and the cart route.
+
+## 2026-12-28 — Router + products design
+
+- **Did:** Planned the router layout, provider order and loader error handling. No code yet.
+- **Options considered:** Where `CartSummary` lives; `<Provider>` vs `<RouterProvider>` order; cast (`as Product[]`) vs runtime validation of API data; loader behavior on `!response.ok`.
+- **Decision & justification:** `CartSummary` sits in Layout above `<Outlet />`, so navigating Products ↔ Cart swaps only the Outlet content. `<Provider store>` goes outside, `<RouterProvider>` inside, "so `useAppSelector` / `useAppDispatch` are available in all routes, including `errorElement`." API data is validated with a type guard. On a failed response the loader throws; `errorElement` shows a clear message and a «Try again» button that re-runs the loader.
+- **Concepts explained:** —
+- **TODO:** Where `errorElement` sits (root vs child route) and whether Header/CartSummary stay visible on error. `HydrateFallback`. `useLoaderData<typeof loader>`. Install MSW.
+
+## 2026-12-28 — Error boundaries, loading states, typed loader data
+
+- **Did:** Closed the open router/products design points. No code yet.
+- **Options considered:** `errorElement` on the root route vs the products child route vs both. Loading UI on first load vs later navigations. Typing loader data.
+- **Decision & justification:** `errorElement` on both levels "for different cases" — what each level catches is not yet stated. First load: `HydrateFallback` shows "Loading products…"; later navigations show an indicator via `useNavigation`. Loader data typed as `useLoaderData<typeof productsLoader>()`. Extra product fields don't reach the store or `localStorage` because `addToCart` picks `{ id, title, price, image, quantity: 1 }` explicitly, without spread, and the "only the cart fields" test checks that.
+- **Concepts explained:** —
+- **TODO:** One line: which errors each level handles. Step 1: router + Layout + placeholder pages.
+
+## 2026-12-28 — Router + Layout skeleton (review)
+
+- **Did:** Student wrote `app/routes.tsx` (`RouteObject[]`: Layout root with `errorElement`, index ProductsPage, `cart`, `*` NotFound), `components/Layout.tsx` (header with `NavLink`s, `CartSummary`, `ThemeToggle` placeholder, `<main><Outlet/></main>`), `features/cart/components/CartSummary.tsx` (two primitive selectors, link to `/cart` with `aria-label`), `utils/format-price.ts` (module-level `Intl.NumberFormat`), and placeholder pages. Wired `createBrowserRouter` + `<RouterProvider>` inside `<Provider>`. Removed the starter `App.tsx` / `App.test.tsx`. AI reviewed: types, lint, format, 19 tests and the harness check all pass.
+- **Options considered:** Review points: `CartPage` defined both inline in `routes.tsx` and in `pages/CartPage.tsx` (the file is unused); the root `errorElement` renders "Page not found" for any error and replaces the Layout; `formatPrice` and `CartSummary` have no tests.
+- **Decision & justification:** Money formatted at display time via `Intl.NumberFormat` (consistent with the earlier decision).
+- **Concepts explained:** —
+- **TODO:** Remove the duplicate `CartPage`. Decide what the root error UI says. Next: products loader + MSW.
