@@ -3,6 +3,9 @@ import { Layout } from '../components/Layout';
 import { ProductsPage } from '../pages/ProductsPage';
 import { CartPage } from '../pages/CartPage';
 import { RootError } from '../pages/RootError';
+import { productsLoader } from '../features/products/products-loader';
+import { ProductsError } from '../features/products/components/ProductsError';
+import { ProductsLoading } from '../features/products/components/ProductsLoading';
 
 function NotFound() {
   return (
@@ -22,6 +25,9 @@ export const routes: RouteObject[] = [
       {
         index: true,
         element: <ProductsPage />,
+        loader: productsLoader,
+        errorElement: <ProductsError />,
+        HydrateFallback: ProductsLoading,
       },
       { path: 'cart', element: <CartPage /> },
       { path: '*', element: <NotFound /> },
