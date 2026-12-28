@@ -1,3 +1,3 @@
 export function ProductsLoading() {
-  return <output>Loading products...</output>;
+  return <output className="message message--loading">Loading products...</output>;
 }

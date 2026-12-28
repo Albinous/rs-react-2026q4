@@ -10,23 +10,25 @@ export function CartPage() {
 
   if (items.length === 0) {
     return (
-      <section>
-        <h1>Cart</h1>
-        <p>Your cart is empty.</p>
-        <Link to="/">Go to products</Link>
+      <section className="cart cart--empty">
+        <h1 className="cart__title">Cart</h1>
+        <p className="cart__empty-text">Your cart is empty.</p>
+        <Link to="/" className="cart__link">
+          Go to products
+        </Link>
       </section>
     );
   }
 
   return (
-    <section>
-      <h1>Cart</h1>
-      <ul className="cart">
+    <section className="cart">
+      <h1 className="cart__title">Cart</h1>
+      <ul className="cart__list">
         {items.map((item) => (
           <CartItemRow key={item.id} item={item} />
         ))}
       </ul>
-      <p>Total: {formatPrice(total)}</p>
+      <p className="cart__total">Total: {formatPrice(total)}</p>
     </section>
   );
 }

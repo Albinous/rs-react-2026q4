@@ -8,7 +8,11 @@ export function CartSummary() {
   const total = useAppSelector(selectCartTotal);
 
   return (
-    <Link to="/cart" aria-label={`Cart: ${count} items, ${formatPrice(total)}`}>
+    <Link
+      to="/cart"
+      className="cart-summary"
+      aria-label={`Cart: ${count} items, ${formatPrice(total)}`}
+    >
       🛒 {count} · {formatPrice(total)}
     </Link>
   );

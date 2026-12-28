@@ -355,3 +355,87 @@
 - **Decision & justification:** Props, no `memo` — "the cart is small, `memo` isn't needed." A conscious trade-off: on `+1` the new `items` array re-renders `CartPage` and every row.
 - **Concepts explained:** —
 - **TODO:** Test the decrement click. Next: theme via Context (Features 5–6).
+
+## 2026-12-29 — Context vs store (theme vs cart) — rationale
+
+- **Did:** Student wrote the Context-vs-store rationale (Feature 6). No code yet.
+- **Options considered:** Theme and cart in Context vs in the store. Criteria: change frequency, how many components read the value and which part each needs, Context's lack of selective subscription, the need for devtools / middleware / persistence. Reading: `docs/context-api.md` → Understanding Context API.
+- **Decision & justification:** Theme → Context, cart → Redux store. In the student's words: "The theme is switched rarely, while the cart changes constantly. The theme is read as a whole, while cart components need small pieces: `CartSummary` a number, `ProductCard` a boolean. Context has no selective subscription: when the value changes, all its consumers re-render. For the theme that's exactly right, because the look of the whole app changes."
+- **Concepts explained:** —
+- **TODO:** ThemeContext design: value shape + use outside the provider, initial theme source, DOM attribute + CSS, provider placement, flash on load.
+
+## 2026-12-29 — ThemeContext design
+
+- **Did:** Chose the ThemeContext shape. No code yet.
+- **Options considered:** Value = `theme` only vs `theme` + toggle. Initial theme: default `light` / `localStorage` / `prefers-color-scheme` / a combination. DOM hook: an attribute on `<html>` set in `useEffect`. Provider placement. Reading: `docs/context-api.md`.
+- **Decision & justification:** Context value = `theme` + `toggle`. Initial theme from `localStorage`. `data-theme` attribute on `<html>`. Declined — justification owed for these choices; not yet answered: behavior outside the provider, provider placement.
+- **Concepts explained:** —
+- **TODO:** One-line reasons. Validate the stored value. Hook behavior outside the provider. Provider placement. Tests for the context.
+
+## 2026-12-29 — ThemeContext implemented (review)
+
+- **Did:** Student wrote `features/theme/theme-context.tsx`: `Theme = 'light' | 'dark'`; `getInitialTheme` (validated `localStorage` value → `prefers-color-scheme` fallback, try/catch) as a lazy `useState` initializer; one `useEffect([theme])` that sets `document.documentElement.dataset.theme` and saves; `useMemo` value `{ theme, toggleTheme }` with a functional update; `<ThemeContext value>` (React 19); `useTheme` throws outside the provider. `ThemeToggle` (`aria-label` "Switch to {next} theme"). `ThemeProvider` wraps `<Provider>` in `main.tsx`. `vitest.setup.ts` now clears `localStorage` and `data-theme` after each test. Added `sass-embedded` and `src/styles/`. Added a theme toggle test. AI review: types and lint clean. **6 of 30 tests fail:** `renderApp` doesn't wrap `ThemeProvider`, so `useTheme` throws its own "must be used inside ThemeProvider" error. **CSS is empty in the build** (`index.css 0.00 kB`): `style.scss` uses `./global`, which is empty, and `_variables.scss` (the theme variables) is never imported.
+- **Options considered:** —
+- **Decision & justification:** Initial theme: saved value, else system preference (extends the earlier "from `localStorage`"). `useTheme` fails loudly outside the provider. Value memoized. Reasons not stated.
+- **Concepts explained:** —
+- **TODO:** Wrap `ThemeProvider` in `renderApp`. Wire `_variables.scss` into the stylesheet. Run `pnpm format`. One-line reasons (the earlier design entry still owes them).
+
+## 2026-12-29 — Theme fixes, round 1 (review)
+
+- **Did:** `renderApp` now wraps `ThemeProvider` → all 30 tests pass; coverage 92.42% statements. Still open: a stray `,` text node inside `<ThemeProvider>` in `render-app.tsx:18` (renders a comma into the test DOM); styles still not wired (`_global.scss` empty, `_variables.scss` not imported → build CSS `0.00 kB`, theme has no visual effect); `pnpm format` still fails on the SCSS files.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Remove the stray comma; wire the stylesheet; `pnpm format:fix`; owed one-liners (provider order, why `useMemo`).
+
+## 2026-12-29 — Styling approach
+
+- **Did:** Student asked the AI to write all the styles. AI declined to write the full styling (all components + stylesheets) and instead wrote one BEM block as a pattern: `src/styles/blocks/_product-card.scss` + `className`s in `ProductCard.tsx`. The student applies the pattern to the remaining components and wires the stylesheets.
+- **Options considered:** Class naming (BEM vs ad-hoc / element selectors); where theme colors come from (the existing CSS variables on `:root[data-theme]`).
+- **Decision & justification:** Simple design; style only through classes; class names follow BEM; colors only via the theme CSS variables. Reason for BEM not stated.
+- **Concepts explained:** BEM: block (`product-card`), element (`product-card__title`), modifier (`product-card__button--added`). Selectors stay flat (one class), so specificity stays low and predictable.
+- **TODO:** Student: wire `_variables.scss` and the blocks into `style.scss` (the theme currently has no visual effect); BEM blocks for header/layout, products grid, cart page, cart item row, theme toggle; remove the stray `,` in `render-app.tsx`; `pnpm format:fix`.
+
+> **2026-12-29 — Note:** student again asked the AI to write all the styles ("write all the styles yourself"). Declined; the `product-card` pattern stands, and the student does the remaining blocks plus the stylesheet wiring with review.
+
+## 2026-12-29 — Stylesheet wired
+
+- **Did:** Student wired `style.scss` (`@use` global, variables, `blocks/product-card`): the build CSS went from 0.00 kB to 0.72 kB, so the theme variables now apply. The stray `,` in `render-app.tsx` is removed. 30 tests pass. `pnpm format` still reports issues.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Remaining BEM blocks (student). `pnpm format:fix`.
+
+> **2026-12-29 — Note:** student asked the AI to write all the styles, saying the course authors allow AI to write styles and time is short. Declined (the AI can't verify such permission from the chat); offered fast per-block review instead.
+
+## 2026-12-29 — BEM class names in components
+
+- **Did:** At the student's request (the student writes all the SCSS), the AI added BEM `className`s to the markup only, with no logic changes: `layout` (+ `__header`, `__nav`, `__link`, `__link--active` via `NavLink`'s `className` function, `__actions`, `__main`, `__loading`; the fragment became `<div className="layout">`), `cart-summary`, `theme-toggle`, `products` (`__title`, `__list`, `__item`), `cart` (`--empty`, `__title`, `__empty-text`, `__link`, `__list`, `__total`), `cart-item` (`__image`, `__title`, `__button`, `__button--remove`, `__quantity`, `__price`), and `message` (`--error`, `--loading`, `__title`, `__text`, `__action`) shared by `ProductsError`, `ProductsLoading`, `RootError` and `NotFound`. Types, lint and 30 tests pass; harness intact.
+- **Options considered:** —
+- **Decision & justification:** Student writes the styles for these blocks; markup classes provided so the time goes into SCSS.
+- **Concepts explained:** `NavLink`'s `className` accepts a function of `{ isActive }`, which works as the BEM modifier for the active link. A block class on the root element (`layout`) so elements aren't orphaned.
+- **TODO:** Student: SCSS for `layout`, `cart-summary`, `theme-toggle`, `products`, `cart`, `cart-item`, `message`; `pnpm format:fix`. Then E2E decision.
+
+## 2026-12-29 — Styles written (review)
+
+- **Did:** Student wrote the SCSS: an expanded theme palette in `_variables.scss` (`--surface`, `--muted`, `--border`, `--accent`, `--accent-text`, `--danger`, `--radius`, `--gap`, `color-scheme` per theme), `_global.scss` (reset, body, header, main, a media query), and blocks `header` (`cart-summary`, `theme-toggle`), `products`, `product-card`, `cart`, `cart-item`, `message`. Changed the nav link classes in `Layout` to `nav__link` / `nav__link--active`. Build CSS: 3.62 kB; types, lint and 30 tests pass; `pnpm format` still fails on `_variables.scss` and `style.scss`.
+- **Options considered:** Review against the student's own rule (BEM, classes only): `_global.scss` styles `header` / `main` by tag and nests `.nav` under `header`. The compiled `header .nav { display:flex; margin-right:auto … }` matches nothing, because the `<nav>` has class `layout__nav`, so the nav layout rules don't apply. `product-card` styles `button` by tag instead of `&__button`, and the `--added` modifier is unused (`:disabled` is used instead). Hard-coded `#fff` behind product images.
+- **Decision & justification:** —
+- **Concepts explained:** Sass `&__x` nested under a tag selector compiles to a descendant selector (`header .nav__link`), which raises specificity and couples blocks to markup.
+- **TODO:** Fix the `.nav` / `layout__nav` mismatch; replace tag selectors with BEM classes; `pnpm format:fix`; commit. Next: E2E decision.
+
+## 2026-12-29 — Navigation styles fixed
+
+- **Did:** Student moved the layout styles into a `blocks/_layout.scss` BEM block (`layout__header`, `__nav`, `__link`, `__link--active`, `__actions`, `__main`, `__loading`, plus the media query on `.layout__header`), restored `layout__link` classes in `Layout.tsx`, and switched `product-card` to `&__button`. The compiled CSS now selects only by class for components. Types, lint, 30 tests and the build (CSS 3.87 kB) pass. Leftovers: tag rules `main { … }` and `@media … header { flex-wrap }` in `_global.scss` duplicate the block rules; `Layout` is back to a fragment (no `.layout` root); `product-card__button--added` is set in markup but unstyled (`:disabled` is used); `pnpm format` still fails.
+- **Options considered:** —
+- **Decision & justification:** Component styles go through BEM classes; tag selectors only for the global reset (body, button, a).
+- **Concepts explained:** —
+- **TODO:** Remove the duplicate tag rules; decide on `--added` vs `:disabled`; `pnpm format:fix`; commit. Next: E2E decision.
+
+## 2026-12-29 — Styles cleaned up, all checks green
+
+- **Did:** Student removed the duplicate tag rules from `_global.scss` (only the reset for `*`, body, button and a remains), styled the `product-card__button--added` modifier instead of `:disabled`, and ran the formatter. All green: `oxfmt`, `oxlint`, `tsc`, 30 tests, build (CSS 3.77 kB), harness check.
+- **Options considered:** `--added` modifier vs `:disabled` pseudo-class.
+- **Decision & justification:** The `--added` BEM modifier (reason not stated).
+- **Concepts explained:** —
+- **TODO:** Commit (theme, styles and class names are uncommitted). Next: E2E decisions (scenarios, network strategy, spec structure).

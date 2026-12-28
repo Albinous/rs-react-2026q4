@@ -7,10 +7,12 @@ export function RootError() {
     : 'Something went wrong';
 
   return (
-    <section role="alert">
-      <h1>{title}</h1>
-      <p>Please try again later.</p>
-      <Link to="/">Back to products</Link>
+    <section className="message message--error" role="alert">
+      <h1 className="message__title">{title}</h1>
+      <p className="message__text">Please try again later.</p>
+      <Link to="/" className="message__action">
+        Back to products
+      </Link>
     </section>
   );
 }

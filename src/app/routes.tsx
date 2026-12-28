@@ -9,9 +9,11 @@ import { ProductsLoading } from '../features/products/components/ProductsLoading
 
 function NotFound() {
   return (
-    <section>
-      <h1>Page not found</h1>
-      <Link to="/">Back to products</Link>
+    <section className="message">
+      <h1 className="message__title">Page not found</h1>
+      <Link to="/" className="message__action">
+        Back to products
+      </Link>
     </section>
   );
 }
