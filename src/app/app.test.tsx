@@ -4,6 +4,7 @@ import { PRODUCTS_URL } from '../features/products/products-loader';
 import { backpack } from '../mocks/fixtures';
 import { server } from '../mocks/server';
 import { renderApp } from '../test/render-app';
+import { THEME_STORAGE_KEY } from '../features/theme/theme-context';
 
 describe('products page', () => {
   it('adds a product to the cart and updates the summary', async () => {
@@ -45,5 +46,14 @@ describe('cart page', () => {
     expect(screen.getByText('Total: $219.90')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove Backpack' }));
     expect(screen.getByText('Your cart is empty.')).toBeInTheDocument();
+  });
+});
+
+describe('theme', () => {
+  it('toggles the theme and saves it', async () => {
+    const { user } = renderApp('/cart');
+    await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
   });
 });

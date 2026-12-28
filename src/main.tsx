@@ -18,6 +18,9 @@ import { Provider } from 'react-redux';
 import { store } from './app/store.ts';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { routes } from './app/routes.tsx';
+import { ThemeProvider } from './features/theme/theme-context.tsx';
+
+import './styles/style.scss';
 
 const router = createBrowserRouter(routes);
 
@@ -28,8 +31,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <Provider store={store}>
-      <RouterProvider router={router} />
-    </Provider>
+    <ThemeProvider>
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>
+    </ThemeProvider>
   </StrictMode>,
 );
