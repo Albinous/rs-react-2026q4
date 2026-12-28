@@ -439,3 +439,61 @@
 - **Decision & justification:** The `--added` BEM modifier (reason not stated).
 - **Concepts explained:** —
 - **TODO:** Commit (theme, styles and class names are uncommitted). Next: E2E decisions (scenarios, network strategy, spec structure).
+
+## 2026-12-29 — E2E specs (review)
+
+- **Did:** Student committed the theme, the styles and class names, and a Netlify SPA fallback (`public/_redirects`). Wrote `e2e/shop.spec.ts` (replacing the starter `example.spec.ts`): 4 tests — add to cart; change quantity (→ 2, total $219.90); cart persists across navigation (Cart → Products shows «In cart») and reload (summary still 1 item); theme toggles and persists after reload (`html[data-theme=dark]`). The API is stubbed with `page.route` in `beforeEach` (fixture images point to `/favicon.svg`, so no external requests). Locators are inline (`getByRole` with accessible names). `pnpm e2e` against the built app: **4 passed (8.0s)**. Harness intact.
+- **Options considered:** Scenarios (separate tests vs one journey), network (`page.route` stub vs real FakeStore), structure (inline locators vs page-object), `localStorage` isolation. These were asked before the code but no choice was logged; the choices below are read from the code.
+- **Decision & justification:** Separate tests per journey; `page.route` stub; inline role-based locators; isolation via Playwright's fresh browser context per test. Reasons not yet stated.
+- **Concepts explained:** —
+- **TODO:** One line per choice. Optional: pin `colorScheme: 'light'` (the theme test relies on the browser default); the add-Backpack steps repeat 3×.
+
+## 2026-12-29 — RootError tests
+
+- **Did:** Student added `src/pages/RootError.test.tsx`: a minimal memory router whose loader throws. A thrown `data(…, { status: 404, statusText })` → heading «404 Not Found» + link; a thrown `Error('Boom')` → «Something went wrong» and the technical message is **not** shown. Tests pass.
+- **Options considered:** —
+- **Decision & justification:** The test confirms the earlier decision: show a generic message, never `error.message`.
+- **Concepts explained:** —
+- **TODO:** E2E one-line reasons (4); README rationale for Feature 6.
+
+## 2026-12-29 — Context-vs-store rationale in README (Feature 6)
+
+- **Did:** At the student's request, the AI copied the student's rationale verbatim into a new `README.md` section «Почему тема в Context, а корзина в store».
+- **Options considered:** See "Context vs store (theme vs cart) — rationale" (2026-12-29).
+- **Decision & justification:** The second half, in the student's words: "For the cart this would mean extra re-renders on every «+1». `useSelector` compares the selector result with `===` and re-renders only those whose piece changed. Plus the cart needs DevTools and saving through `subscribe`, while the theme doesn't."
+- **Concepts explained:** —
+- **TODO:** E2E one-line reasons (4). Deploy + PR link.
+
+## 2026-12-29 — E2E decisions: justifications
+
+- **Did:** Student gave the reasons for the E2E choices (resolves the reasons owed in "E2E specs (review)").
+- **Options considered:** Separate tests vs one long journey; `page.route` stub vs the real FakeStore API; inline locators vs page-object; `localStorage` isolation. Reading: `docs/README.md` → Playwright.
+- **Decision & justification:**
+  - Separate tests — "each checks one requirement from the task; if something breaks, the failing test's name shows exactly what. In one long journey the first failure would hide every check after it, and the tests couldn't run in parallel."
+  - `page.route` — "tests don't depend on FakeStore's speed or availability and always get the same two products, so I can check exact totals ($219.90) and the tests don't flake in CI. Downside: the real API integration isn't checked; I check it manually on the deploy."
+  - Inline locators — "one short spec with four tests; a page object would add a file with no gain. All locators are by role and name, so markup changes don't break them. If the tests grow, I'll extract shared actions into helpers."
+  - Isolation — "Playwright runs every test in a new browser context, like a fresh browser profile with empty `localStorage`, cookies and cache. Cart or theme from one test doesn't leak into another, so nothing needs manual cleanup."
+- **Concepts explained:** —
+- **TODO:** Commit; deploy + PR link.
+
+## 2026-12-29 — Owed justifications resolved
+
+- **Did:** Student gave the reasons that were marked as owed in earlier entries.
+- **Options considered:** See the referenced entries.
+- **Decision & justification:**
+  - `removeFromCart`: `findIndex` + `splice` (entry "removeFromCart no-op fixed") — "it touches the draft only when the item is found, so for an unknown id Immer returns the same state. A guard + `filter` would also work but needs a second pass over the array; `splice` does it in one."
+  - Card name: `aria-label` (entry "Tests green, coverage 91.8%") — "gives the card a name in one line without extra markup (no id to reference), and tests find it via `getByRole('article', { name })`." Note: the card does have a visible `<h2>`; `aria-labelledby` would need an id via `useId`, which is the extra markup avoided.
+  - BEM (entry "Styling approach") — "flat, predictable classes; styles don't depend on tag nesting, don't conflict between components, and the class name shows which component and which `blocks/` file it belongs to."
+  - `--added` vs `:disabled` (entry "Styles cleaned up") — "`:disabled` only describes unavailability; `--added` carries the meaning 'item is in the cart'. If the button later becomes active (e.g. 'remove from cart'), the state's look stays and `:disabled` can keep its own style."
+  - Theme design (entry "ThemeContext design") — "`theme` + `toggleTheme`, because components need to both read and switch the theme. Initial value from `localStorage`, else `prefers-color-scheme`, else light, to respect the user's and the system's choice. `data-theme` on `<html>` set in `useEffect`; CSS variables overridden in `:root[data-theme='dark']`, so the whole page changes colors without JS in components."
+  - Providers + `useMemo` — "order `ThemeProvider` > store `Provider` > `RouterProvider`: every route, including `errorElement`, gets both theme and store, and the attribute on `<html>` colors even `RootError`. `useMemo` keeps one reference to the value object until `theme` changes; otherwise Context would see a new value on every render and re-render all consumers."
+- **Concepts explained:** —
+- **TODO:** Commit; deploy + PR link; manual check of the real API on the deploy. Optional: pin `colorScheme: 'light'` in E2E.
+
+## 2026-12-29 — Decision reconciliation (end of session)
+
+- **Did:** Reconciled the task's decision points against this log.
+- **Options considered:** —
+- **Decision & justification:** All decided by the student, with justifications: state library (Redux Toolkit); store shape / slices (cart = copied product fields + quantity, array; products in a router loader; derived totals); Context vs store (theme in Context, cart in the store; also in README); cart persistence (`store.subscribe` + `preloadedState`); router (React Router, data mode); testing strategy (store reset via `makeStore`, global MSW, `renderApp`, honest `coverage.include`); E2E scope and structure (4 separate specs, `page.route`, inline role locators, context isolation).
+- **Concepts explained:** —
+- **TODO:** Deploy and PR link (not a decision; still open).

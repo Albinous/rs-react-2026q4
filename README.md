@@ -155,3 +155,13 @@ headless, and configured with `--codegen none`.
 > It will **not write your E2E tests** — those are graded work. Playwright's test agents
 > (`npx playwright init-agents`: planner / generator / healer) are not allowed here, and the harness check
 > fails if their files appear.
+
+## Почему тема в Context, а корзина в store
+
+Тему переключают редко, а корзину меняют постоянно. Тему читают целиком, а компонентам корзины нужны
+маленькие кусочки: `CartSummary` — число, `ProductCard` — boolean. У Context нет выборочной подписки: при
+смене значения перерисовываются все его потребители. Для темы так и надо, ведь меняется вид всего приложения.
+
+Для корзины это были бы лишние перерисовки при каждом «+1». `useSelector` сравнивает результат селектора через
+`===` и перерисовывает только тех, чей кусок изменился. Плюс корзине нужны DevTools и сохранение через
+`subscribe`, а теме — нет.
