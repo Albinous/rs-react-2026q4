@@ -339,3 +339,19 @@
 - **Decision & justification:** `aria-label={product.title}` — reason not stated.
 - **Concepts explained:** A heading inside `<article>` does not name it. The accessible name must come from `aria-label` / `aria-labelledby`.
 - **TODO:** Optional tests for `RootError` / `NotFound` / «Try again». Next feature: `CartPage` (+ / − / remove, totals). Then the theme decision (Context) and E2E.
+
+## 2026-12-29 — CartPage implemented (review)
+
+- **Did:** Student built `CartPage` (`selectCartItems` + `selectCartTotal`; empty state with a link to products; list of rows; total) and `CartItemRow` (props `item`; «−» disabled at 1, `<output>` quantity, «+», line total, «✕» remove; accessible names like `Increase Backpack`). Renamed `app.test.ts` → `.tsx` and added cart-page tests (empty state; increase → quantity 2 and total; remove → empty state). 29 tests pass; types, lint and format clean. Coverage 92.59% statements; the decrement click (`CartItemRow.tsx:16`) is untested.
+- **Options considered:** Row gets the whole `item` via props from the parent vs reads its own item from the store by `id`. Criterion: what re-renders on `+1` in each variant. The question was asked before implementation, but no choice was logged before the code was written.
+- **Decision & justification:** Props from the parent (implemented). Reason not yet stated.
+- **Concepts explained:** —
+- **TODO:** One-line reason for props vs per-row selector, and what re-renders on `+1`. Test the decrement.
+
+## 2026-12-29 — Cart rows: props vs per-row selector
+
+- **Did:** Closed the cart-row design question.
+- **Options considered:** Row gets `item` via props vs reads it from the store by `id`; `React.memo` to skip unchanged rows (Immer keeps their references). Criterion: what re-renders on `+1`.
+- **Decision & justification:** Props, no `memo` — "the cart is small, `memo` isn't needed." A conscious trade-off: on `+1` the new `items` array re-renders `CartPage` and every row.
+- **Concepts explained:** —
+- **TODO:** Test the decrement click. Next: theme via Context (Features 5–6).

@@ -29,3 +29,21 @@ describe('cart summary', () => {
     expect(await screen.findByRole('link', { name: 'Cart: 2 items, $219.90' })).toBeInTheDocument();
   });
 });
+
+describe('cart page', () => {
+  const cart = { items: [{ ...backpack, quantity: 1 }] };
+
+  it('shows an empty state', async () => {
+    renderApp('/cart');
+    expect(await screen.findByText('Your cart is empty.')).toBeInTheDocument();
+  });
+
+  it('changes quantity and removes an item', async () => {
+    const { user } = renderApp('/cart', { cart });
+    await user.click(await screen.findByRole('button', { name: 'Increase Backpack' }));
+    expect(screen.getByRole('status', { name: 'Quantity of Backpack' })).toHaveTextContent('2');
+    expect(screen.getByText('Total: $219.90')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Backpack' }));
+    expect(screen.getByText('Your cart is empty.')).toBeInTheDocument();
+  });
+});
