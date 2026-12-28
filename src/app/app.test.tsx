@@ -22,6 +22,15 @@ describe('products page', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Products' })).toBeInTheDocument();
   });
+
+  it('reloads products after Try again', async () => {
+    server.use(
+      http.get(PRODUCTS_URL, () => new HttpResponse(null, { status: 500 }), { once: true }),
+    );
+    const { user } = renderApp('/');
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('article', { name: 'Backpack' })).toBeInTheDocument();
+  });
 });
 
 describe('cart summary', () => {
@@ -47,6 +56,13 @@ describe('cart page', () => {
     await user.click(screen.getByRole('button', { name: 'Remove Backpack' }));
     expect(screen.getByText('Your cart is empty.')).toBeInTheDocument();
   });
+
+  it('decreases the quantity and disables minus at 1', async () => {
+    const { user } = renderApp('/cart', { cart: { items: [{ ...backpack, quantity: 2 }] } });
+    await user.click(await screen.findByRole('button', { name: 'Decrease Backpack' }));
+    expect(screen.getByRole('status', { name: 'Quantity of Backpack' })).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Decrease Backpack' })).toBeDisabled();
+  });
 });
 
 describe('theme', () => {
@@ -55,5 +71,12 @@ describe('theme', () => {
     await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+  });
+});
+
+describe('routing', () => {
+  it('shows the 404 page', async () => {
+    renderApp('/abc');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 });

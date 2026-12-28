@@ -497,3 +497,11 @@
 - **Decision & justification:** All decided by the student, with justifications: state library (Redux Toolkit); store shape / slices (cart = copied product fields + quantity, array; products in a router loader; derived totals); Context vs store (theme in Context, cart in the store; also in README); cart persistence (`store.subscribe` + `preloadedState`); router (React Router, data mode); testing strategy (store reset via `makeStore`, global MSW, `renderApp`, honest `coverage.include`); E2E scope and structure (4 separate specs, `page.route`, inline role locators, context isolation).
 - **Concepts explained:** —
 - **TODO:** Deploy and PR link (not a decision; still open).
+
+## 2026-12-29 — More app tests (review)
+
+- **Did:** Student added two tests to `app.test.tsx`: the 404 page (`renderApp('/abc')` → heading «Page not found») and decrease quantity (2 → 1). 34 tests pass; types, lint and format clean. Coverage: 96.24% statements, 88.5% branches, 98.14% functions, 99.1% lines. Remaining uncovered: the «Try again» click (`ProductsError.tsx:16`).
+- **Options considered:** Review points: the 404 test sits inside `describe('cart page')`; the decrease test builds the item inline instead of reusing the `backpack` fixture; it could also assert «−» becomes disabled at 1 (the UI side of the floor-at-1 rule).
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **TODO:** Optional tidy-ups above; commit; deploy + PR.
