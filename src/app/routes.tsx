@@ -2,6 +2,7 @@ import { Link, type RouteObject } from 'react-router';
 import { Layout } from '../components/Layout';
 import { ProductsPage } from '../pages/ProductsPage';
 import { CartPage } from '../pages/CartPage';
+import { RootError } from '../pages/RootError';
 
 function NotFound() {
   return (
@@ -16,7 +17,7 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: <Layout />,
-    errorElement: <NotFound />,
+    errorElement: <RootError />,
     children: [
       {
         index: true,

@@ -241,3 +241,11 @@
 - **Decision & justification:** Money formatted at display time via `Intl.NumberFormat` (consistent with the earlier decision).
 - **Concepts explained:** —
 - **TODO:** Remove the duplicate `CartPage`. Decide what the root error UI says. Next: products loader + MSW.
+
+## 2026-12-28 — Root error UI, test render helper, formatPrice test (review)
+
+- **Did:** Student removed the duplicate `CartPage` (routes now import `pages/CartPage`). Added `RouteError` (`useRouteError`, `role="alert"`, "Something went wrong" + message + link home) as the root `errorElement`; `NotFound` stays on `path: '*'` inside the Layout. Added `src/test/render-app.tsx` (`renderApp(path, preloadedState)`: `makeStore` + `createMemoryRouter(routes)` + `Provider` + `userEvent.setup()`) and `format-price.test.ts` (including `0.1 + 0.2` → `$0.30`). Types, lint, format and 20 tests pass.
+- **Options considered:** Review points: `RouteError` handles only `Error` instances, but a loader may throw a `Response` (`isRouteErrorResponse`); showing `error.message` to users vs a generic text; file `RootError.tsx` exports `RouteError`; `renderApp` exists but no component test uses it yet; MSW not installed.
+- **Decision & justification:** Root level handles unexpected errors with a generic "Something went wrong" (shown in code; the products-level boundary comes with the loader). The `0.1 + 0.2` case documents the float/formatting decision.
+- **Concepts explained:** —
+- **TODO:** Handle `isRouteErrorResponse`. Align the file/export name. Use `renderApp` in a `CartSummary` test. Next: MSW + `productsLoader`.
