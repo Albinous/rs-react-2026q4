@@ -1,8 +1,9 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useNavigation } from 'react-router';
 import { CartSummary } from '../features/cart/components/CartSummary';
 import { ThemeToggle } from '../features/theme/ThemeToggle';
 
 export function Layout() {
+  const navigation = useNavigation();
   return (
     <>
       <header>
@@ -16,6 +17,7 @@ export function Layout() {
         <ThemeToggle />
       </header>
       <main>
+        {navigation.state === 'loading' && <output>Loading...</output>}
         <Outlet />
       </main>
     </>
