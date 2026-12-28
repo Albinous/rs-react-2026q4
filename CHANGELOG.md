@@ -249,3 +249,93 @@
 - **Decision & justification:** Root level handles unexpected errors with a generic "Something went wrong" (shown in code; the products-level boundary comes with the loader). The `0.1 + 0.2` case documents the float/formatting decision.
 - **Concepts explained:** —
 - **TODO:** Handle `isRouteErrorResponse`. Align the file/export name. Use `renderApp` in a `CartSummary` test. Next: MSW + `productsLoader`.
+
+## 2026-12-28 — productsLoader + product guard (review)
+
+- **Did:** Student installed MSW (dev dependency) and wrote `features/products/guards.ts` (`isProduct` / `isProductArray` from `unknown`) and `products-loader.ts` (`fetch` with `request.signal`; `throw data(..., { status: response.status })` on `!ok`; guard on `json: unknown` → `throw data(..., { status: 502 })`; returns `{ products }`). Types, lint, format and tests pass. Not yet wired into routes; no tests yet.
+- **Options considered:** Review points: thrown `data()` is a route error response, but the root `RouteError` handles only `Error` instances (the earlier `isRouteErrorResponse` point); network failure (`fetch` rejects with `TypeError`) isn't covered by either branch; `{ request: Request }` vs the router's `LoaderFunctionArgs`; `isProduct` checks `description` / `category` although the page may not need them.
+- **Decision & justification:** On a bad response the loader throws a route error response via `data()` with the HTTP status. An unexpected shape is treated as 502 Bad Gateway. The reason for passing `request.signal` is not yet stated.
+- **Concepts explained:** —
+- **TODO:** Wire `loader` + products-level `errorElement` (with «Try again») + `HydrateFallback`. Handle `isRouteErrorResponse` in the error UIs. MSW tests for the loader.
+
+## 2026-12-28 — Loader wired; root error handles route responses (review)
+
+- **Did:** `productsLoader` attached to the index route. Already committed: the file is renamed to `RootError`, it uses `isRouteErrorResponse` (title `${status} ${statusText}`), and the body shows a generic "Please try again later." instead of `error.message`. Types, lint and tests pass.
+- **Options considered:** Review points: no products-level `errorElement` yet, so loader errors replace the whole Layout (header + cart); no `HydrateFallback`; `ProductsPage` doesn't read `useLoaderData` yet; the loader's own messages (`error.data`) are never shown, and `statusText` may be empty for `data()`; «Back to products» on an error raised by the products loader leads back into the same error.
+- **Decision & justification:** Users see a generic message, not the technical `error.message` (resolves the earlier question).
+- **Concepts explained:** —
+- **TODO:** Products-level `errorElement` with «Try again», `HydrateFallback`, `useLoaderData` in `ProductsPage`, MSW tests. Owed answers: why `request.signal`; what happens on a network failure.
+
+## 2026-12-28 — Products page, card, error/loading states (review)
+
+- **Did:** Student added the products-level `errorElement` (`ProductsError`: `role="alert"`, status when `isRouteErrorResponse`, «Try again» link to `/`), `HydrateFallback: ProductsLoading` (`<output>Loading products...</output>`), `ProductsPage` with `useLoaderData<typeof productsLoader>()`, and `ProductCard` (`selectIsInCart` via a closure, button disabled with «In cart» / «Add to cart», `dispatch(addToCart(product))`). Types, lint, format and 20 tests pass. Not committed yet.
+- **Options considered:** Review points: whether a `Link` to the current URL actually re-runs the loader (verify; alternative `useRevalidator`); the planned `useNavigation` indicator is missing; the guard still requires `description` / `category`. Coverage: the default `pnpm coverage` reports 96%, but only for files loaded by tests. With `coverage.include: src/**` the real figure is ~56% statements; products, pages, Layout, `CartSummary` and `routes` have no tests.
+- **Decision & justification:** Owed answers given. `request.signal` — "to cancel stale requests." Network failure — "`fetch` rejects, the loader propagates the error to `ProductsError`, and the user sees an error without a status plus «Try again»."
+- **Concepts explained:** A coverage report without `include` counts only files imported by tests, so untested files are invisible.
+- **TODO:** Decide on `coverage.include`. Verify «Try again» re-runs the loader. MSW tests for the loader and component tests (`renderApp`).
+
+## 2026-12-28 — Test plan: loader + MSW first
+
+- **Did:** Chose the order of the testing work and where the MSW server lives. No code yet.
+- **Options considered:** Start with loader + MSW vs component tests via `renderApp`. `setupServer` per test file vs globally in `vitest.setup.ts`. `onUnhandledRequest` behavior. Reading: `docs/README.md` → Vitest / MSW links.
+- **Decision & justification:** Loader + MSW first. MSW server set up globally in `vitest.setup.ts` — reason not yet stated.
+- **Concepts explained:** —
+- **TODO:** One-line reason for the global server. Decide `onUnhandledRequest`, the default handlers, and how each test overrides them.
+
+## 2026-12-28 — Try again, navigation indicator, guard trimmed (review)
+
+- **Did:** Student moved `ProductsError` / `ProductsLoading` into `features/products/components/`. «Try again» is now a button using `useRevalidator().revalidate()`, disabled while `revalidator.state === 'loading'`. Added a `useNavigation` "Loading..." indicator in the Layout. Trimmed `isProduct` to check only `id`, `title`, `price`, `image`. Types, lint, format and 20 tests pass.
+- **Options considered:** Review point: the guard still claims `value is Product`, but `Product` declares `description: string` and `category: string`, which are no longer checked. The type now promises fields the runtime doesn't guarantee. Fix options: narrow `Product` to what the app uses, or make the guard assert a smaller type.
+- **Decision & justification:** «Try again» re-runs the loader via `useRevalidator` instead of a `Link` to the current URL. The guard checks only the fields the UI uses (resolves the earlier point). Navigation indicator added as planned.
+- **Concepts explained:** A type guard is a promise to the compiler: whatever it doesn't check, TS still trusts.
+- **TODO:** Align the `Product` type with the guard. `coverage.include` decision. Then MSW setup (reason for the global server is owed).
+
+## 2026-12-28 — Honest coverage config; guard type change breaks the build (review)
+
+- **Did:** Student added `coverage.include: ['src/**/*.{ts,tsx}']` with excludes (`main.tsx`, `src/mocks/**`, `src/test/**`, test files, `vite-env.d.ts`). The guard now asserts `CartProduct` / `CartProduct[]` (imported from the cart slice) instead of `Product`. AI review: `tsc` and `pnpm build` fail with TS2739 at `ProductsPage.tsx:14`, because `ProductCard` still expects `Product`. `pnpm coverage` now reports the real figure: 56% statements, below the 80% threshold. MSW is not set up in `vitest.setup.ts` yet.
+- **Options considered:** Fixing the type mismatch: narrow `Product`, or make `ProductCard` accept what the guard guarantees. Dependency direction: `products/guards` importing a type from `cart` (cart derives its type from `Product`).
+- **Decision & justification:** Coverage counts all source files so the report is honest. MSW server global in `vitest.setup.ts` — "page tests render real routes and the products loader calls `fetch`; with one server every test gets the mock automatically, and `onUnhandledRequest: 'error'` fails a test if a request reaches the real network."
+- **Concepts explained:** A guard's asserted type flows through the whole data path. Narrowing it at the source surfaces every consumer that relied on the wider type, which is the compiler doing its job.
+- **TODO:** Fix the type error. Set up MSW. Raise coverage with loader and component tests.
+
+## 2026-12-28 — Type error fixed
+
+- **Did:** `ProductCard` now takes `product: CartProduct` (from the cart slice), matching what the guard guarantees. `tsc`, lint, format and 20 tests pass.
+- **Options considered:** Narrow `Product` at the source vs have consumers accept `CartProduct`. Where the "product as the app knows it" type should live (products vs cart).
+- **Decision & justification:** Consumers accept `CartProduct`. Reason not stated, and the dependency direction (products → cart type) is unaddressed. `Product` still declares `description` / `category`, which nothing guarantees or uses.
+- **Concepts explained:** —
+- **TODO:** Optional: one line on the type location / unused `Product` fields. Next: MSW setup + loader tests.
+
+## 2026-12-28 — Product type aligned with the guard
+
+- **Did:** Student narrowed `Product` to `id`, `title`, `price`, `category`, `image` and restored the guard to `value is Product`, now checking exactly those fields. `ProductCard` takes `Product` again; the cart keeps deriving `CartProduct` from `Product`. Types, lint, format and 20 tests pass.
+- **Options considered:** See previous entry (narrow at the source vs consumers accept `CartProduct`).
+- **Decision & justification:** Narrowed `Product` at the source, so products own their type and the cart depends on products, not the reverse (shown by the change; no verbal reason given). `category` is kept and checked although no component renders it yet.
+- **Concepts explained:** —
+- **TODO:** Use `category` or drop it. MSW setup + loader tests.
+
+> **2026-12-28 — Note:** correction to the entry above: `category` is rendered in `ProductCard` (line 13), so it is both checked and used.
+
+## 2026-12-29 — MSW setup, loader and app tests (review)
+
+- **Did:** Student committed the products work (loader, card, page states, navigation indicator) as 4 commits. Added `src/mocks/` (`fixtures.ts` with `satisfies Product`, `handlers.ts` with a default `GET PRODUCTS_URL`, `server.ts` via `setupServer`) and the MSW lifecycle in `vitest.setup.ts` (`listen({ onUnhandledFrame: 'error' })` — MSW 3's name for the unhandled-request option — plus `resetHandlers` / `close`). Wrote `products-loader.test.ts` (success, 500, invalid shape → 502; `server.use` overrides) and `app/app.test.ts` via `renderApp` (add to cart → «In cart» + summary; API 500 keeps the header and shows «Try again»; `CartSummary` from `preloadedState`). Types, lint and format clean. Tests: 25/26 — "adds a product to the cart…" fails because it queries `role 'article'` while `ProductCard` renders a `<div>`.
+- **Options considered:** Review points: the failing query (markup vs test); the missing network-error case (`HttpResponse.error()`); loader tests assert `{ init: { status } }`, an internal shape of `data()`, rather than observable behavior.
+- **Decision & justification:** Global MSW with `onUnhandledFrame: 'error'` as planned. Fixtures typed with `satisfies Product`.
+- **Concepts explained:** —
+- **TODO:** Fix the failing test. Add the network-error case. Re-run `pnpm coverage`.
+
+## 2026-12-29 — Network-error test; article without a name (review)
+
+- **Did:** Student changed the `ProductCard` root to `<article>` and added the loader network-error test (`HttpResponse.error()` → `rejects.toBeInstanceOf(TypeError)`). Types, lint and format clean. Tests 26/27: the app test still fails with "Unable to find role="article" and name "Backpack"". The `<article>` has no accessible name, because a heading inside doesn't name it automatically.
+- **Options considered:** Asserting the loader's thrown `init.status` (internal `data()` shape) vs only the observable status on the page.
+- **Decision & justification:** Keep both levels: "the observable behavior — the status on screen — is checked by the page test (alert shows «500»). The loader test with `init` is a fast function-level check. If React Router renames `init`, only it fails and the page test stays correct."
+- **Concepts explained:** —
+- **TODO:** Give the card an accessible name. Re-run coverage once green.
+
+## 2026-12-29 — Tests green, coverage 91.8%
+
+- **Did:** Student named the card via `<article aria-label={product.title}>` and added `width` / `height` to the image. All 27 tests pass; types, lint and format clean. Coverage (all source files): 91.83% statements, 89.23% branches, 90.24% functions, 92.5% lines. Uncovered: `RootError`, `NotFound` (`routes.tsx:11`), the «Try again» click (`ProductsError.tsx:15`), `selectCartItems`.
+- **Options considered:** Naming the article: `aria-labelledby` + `useId` (points at the visible `<h2>`) vs `aria-label` (a separate string).
+- **Decision & justification:** `aria-label={product.title}` — reason not stated.
+- **Concepts explained:** A heading inside `<article>` does not name it. The accessible name must come from `aria-label` / `aria-labelledby`.
+- **TODO:** Optional tests for `RootError` / `NotFound` / «Try again». Next feature: `CartPage` (+ / − / remove, totals). Then the theme decision (Context) and E2E.
