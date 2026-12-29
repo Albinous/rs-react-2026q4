@@ -1,0 +1,28 @@
+.cart {
+  &__title {
+    margin-top: 0;
+  }
+
+  &__list {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 var(--gap);
+    padding: 0;
+    list-style: none;
+  }
+
+  &__total {
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  &--empty {
+    padding: 48px 0;
+    text-align: center;
+  }
+
+  &__empty-text {
+    color: var(--muted);
+  }
+}
